@@ -40,7 +40,10 @@ class RobotHardware {
   static constexpr int LIFT_LEFT_PORT = 0;  // 0 disables. Signed: negative reverses.
   static constexpr int LIFT_RIGHT_PORT = 0; // 0 disables. The motors face each other, so give this the
                                             // opposite sign of LEFT. R2 must make both count up.
-  static constexpr int CLAW_PORT = 0;
+  static constexpr int CLAW_PORT = 0;            // motor claw. 0 = none
+  static constexpr int CLAW_PISTON_PORT = 0;     // [Reaper] pneumatic claw: 3-wire port 'A'..'H'. 0 = none
+  static constexpr int CLAW_PISTON_EXPANDER = 0; // [Reaper] smart port of a 3-wire expander for it, 0 = brain ports
+  static constexpr bool CLAW_PISTON_EXTENDED_CLOSES = true;  // [Reaper] false if extending the piston opens the claw
   static constexpr int CLAW_DISTANCE_PORT = 0;  // [Reaper] auto clamp sensor looking into the claw. 0 = no auto clamp
                                                 // (settings: top of Reaper-Template/auto_clamp.hpp)
   static constexpr int LIFT_ROTATION_PORT = 0; // 0 disables; use an unused smart port.
@@ -89,6 +92,7 @@ class RobotHardware {
   pros::Motor lift_left{LIFT_LEFT_PORT};
   pros::Motor lift_right{LIFT_RIGHT_PORT};
   pros::Motor claw{CLAW_PORT};
+  std::unique_ptr<ez::Piston> claw_piston;  // [Reaper] set(true) = closed. Null without CLAW_PISTON_PORT
   // Declare tracker ownership before chassis so chassis is destroyed first.
   std::unique_ptr<ez::tracking_wheel> left_tracker;
   std::unique_ptr<ez::tracking_wheel> right_tracker;

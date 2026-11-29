@@ -79,6 +79,9 @@
   (`HOLD_POWER`) until you press open. One rumble when it grabs.
 - After opening it won't grab again until the object has left the sensor, so dropping something doesn't
   re-grab it. Closing by hand on an object also turns into a hold when you let go.
+- Works with a motor claw (`CLAW_PORT`), a pneumatic claw (`CLAW_PISTON_PORT`, new, with
+  `CLAW_PISTON_EXPANDER` and `CLAW_PISTON_EXTENDED_CLOSES`) or both. R1 / L1 close and open a pneumatic claw
+  too; a piston claw closes the moment it sees something, with no stall to wait for.
 - Driver control only. Settings at the top of `auto_clamp.hpp`; live reading on the Motors page
   ("Claw 38mm [ready]"). Optional on/off button `AUTO_CLAMP_TOGGLE` in `robot_controls.hpp`. With no sensor
   the claw buttons work exactly as before.

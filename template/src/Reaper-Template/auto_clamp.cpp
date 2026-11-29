@@ -2,6 +2,7 @@
 
 #include "Reaper-Template/auto_clamp.hpp"
 #include "Reaper-Template/controller_ui.hpp"
+#include "Reaper-Template/lift.hpp"
 #include "robot_controls.hpp"
 #include "robot_hardware.hpp"
 #include "pros/distance.h"
@@ -24,6 +25,11 @@ Limits limits() {
   l.hold_power = S::HOLD_POWER;
   l.close_max_ms = S::CLOSE_MAX_MS;
   l.stall_rpm = S::STALL_RPM;
+  if (RobotHardware::CLAW_PORT == 0) {  // piston-only claw: no stall to wait for, it is closed the moment it fires
+    l.close_max_ms = 0;
+    l.close_power = 1;
+    l.hold_power = 1;
+  }
   return l;
 }
 
@@ -64,7 +70,8 @@ void toggle() {
   controller_ui::rumble(now_on ? "." : "..");
 }
 
-int driver_power(bool forward_held, bool reverse_held) {
+namespace {
+int power_for(bool forward_held, bool reverse_held) {
   using C = RobotControls;
   const bool want = enabled();
   if (!started || want != (clamp.state() != State::Off)) {
@@ -98,6 +105,17 @@ int driver_power(bool forward_held, bool reverse_held) {
     printf("[Clamp] released\n");
   }
   return power;
+}
+}  // namespace
+
+void driver_update(bool forward_held, bool reverse_held) {
+  const int power = power_for(forward_held, reverse_held);
+  if (RobotHardware::CLAW_PORT != 0) lift::claw_driver_update(power);
+  // A piston keeps its last state: + (towards close) closes, - opens, 0 leaves it where it is.
+  if (robot.claw_piston && power != 0) {
+    const bool close = power * SIGN > 0;
+    if (robot.claw_piston->get() != close) robot.claw_piston->set(close);
+  }
 }
 
 }  // namespace auto_clamp
