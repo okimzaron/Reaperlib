@@ -1,17 +1,13 @@
-// [Reaper] Feedforward measurement routine. See feedforward.hpp.
-//
-// The drive is put in DISABLE mode and the motors are driven directly with move_voltage(), so the PID task and
-// the feedforward it would add stay out of the measurement. A cancelled test auton deletes this task;
-// main.cpp's test_auton_release_robot() then stops the drive and puts the brake mode back.
+// [Reaper] Feedforward measurement routine.
 
+#include "main.h"
 #include "Reaper-Template/feedforward.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstdio>
 
-#include "autotune_screen.hpp"
-#include "main.h"
+#include "Reaper-Template/autotune.hpp"
 #include "pros/misc.h"
 
 namespace feedforward {

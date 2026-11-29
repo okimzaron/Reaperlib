@@ -1,8 +1,8 @@
-// [Reaper] Controller screen task. Writes one row at a time (the controller only takes ~1 every 50 ms).
+// [Reaper] Controller screen task.
 
 #include "main.h"
 #include "Reaper-Template/controller_ui.hpp"
-#include "Reaper-Template/vmp_settings.hpp"
+#include "Reaper-Template/vmp.hpp"
 #include <atomic>
 #include <cmath>
 #include <cstdint>

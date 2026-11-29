@@ -70,7 +70,7 @@ void test_auton_shortcut_iterate() {
     test_auton_combo_latched = false;
   }
 }
-// Caps driver drive speed while VMP reports tipping or lift sway (limits in vmp_settings.hpp), then puts
+// Caps driver drive speed while VMP reports tipping or lift sway (limits at the top of vmp.hpp), then puts
 // back whatever cap was set before.
 void vmp_drive_speed_limit() {
   static bool limited = false;
@@ -126,7 +126,7 @@ void initialize() {
     printf("[Reaper] Localization configuration rejected.\n");
   if (!start_check::start(RobotHardware::localization_config()))  // [Reaper] start-position check
     printf("[Reaper] Start-position check could not start.\n");
-  if (!slip::start(chassis))  // [Reaper] slip detection (slip_settings.hpp)
+  if (!slip::start(chassis))  // [Reaper] slip detection (settings at the top of slip.hpp)
     printf("[Slip] Off: needs a tracking wheel or chassis.drive_width_set() to compare against.\n");
 
   reaper_splash::finish();  // non-blocking; never starts an additional animation
@@ -184,7 +184,7 @@ void opcontrol() {
 
     lift::driver_update(C::held(C::LIFT_UP), C::held(C::LIFT_DOWN), C::pressed(C::LIFT_RETURN));
 
-    // [Reaper] Claw buttons go through the auto clamp (auto_clamp_settings.hpp); with no clamp sensor they
+    // [Reaper] Claw buttons go through the auto clamp (settings at the top of auto_clamp.hpp); with no clamp sensor they
     // drive the claw exactly as before.
     if (C::pressed(C::AUTO_CLAMP_TOGGLE)) auto_clamp::toggle();
     lift::claw_driver_update(auto_clamp::driver_power(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE)));

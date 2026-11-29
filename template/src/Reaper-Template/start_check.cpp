@@ -1,8 +1,4 @@
-// [Reaper] Start-position check task. See start_check.hpp.
-//
-// Threading: the task owns the sensor history. The result is copied in and out under a short lock (never
-// held across a delay or a device call), so the brain screen, the controller task and autonomous() can all
-// read it.
+// [Reaper] Start-position check task.
 
 #include "Reaper-Template/start_check.hpp"
 
@@ -12,13 +8,12 @@
 
 #include "main.h"
 #include "Reaper-Template/alliance.hpp"
-#include "Reaper-Template/field_settings.hpp"
 #include "Reaper-Template/lock.hpp"
 #include "pros/distance.h"
 
 namespace start_check {
 namespace {
-namespace fs = field_settings;
+namespace fs = settings;
 
 localization::Config config;
 pros::task_t worker = nullptr;
@@ -93,7 +88,7 @@ void controller_lines(const Status& s, char (&l)[3][16]) {
                   std::fabs(s.move.forward_in));
   if (!s.theta)
     std::snprintf(l[2], 16, "heading: n/a");
-  else if (std::fabs(s.move.turn_deg) <= fs::START_OK_HEADING_DEG)
+  else if (std::fabs(s.move.turn_deg) <= fs::OK_HEADING_DEG)
     std::snprintf(l[2], 16, "heading ok");
   else
     std::snprintf(l[2], 16, "turn %s %.1f", s.move.turn_deg > 0 ? "CW" : "CCW", std::fabs(s.move.turn_deg));
@@ -114,7 +109,7 @@ void run(void*) {
       Status s;
       s.ms = pros::millis();
       Pose expected;
-      if (!fs::START_CHECK) {
+      if (!fs::ENABLED) {
         s.state = State::Off;
       } else if (!route_start(expected)) {
         s.state = State::NoRoute;
@@ -126,7 +121,7 @@ void run(void*) {
         std::array<double, 4> readings;
         for (int i = 0; i < 4; ++i) readings[i] = median(history[i]);
         Limits lim;
-        lim.heading_trust_deg = fs::START_HEADING_TRUST_DEG;
+        lim.heading_trust_deg = fs::HEADING_TRUST_DEG;
         const Fix fix = measure(config, expected, readings, lim);
         if (!fix.valid) {
           s.state = State::CantSee;
@@ -138,8 +133,8 @@ void run(void*) {
           s.move = guidance(expected, fix.pose);
           s.off_in = std::hypot(s.move.right_in, s.move.forward_in);
           const double grow = placed ? 1.5 : 1.0;
-          placed = s.off_in <= fs::START_OK_DISTANCE_IN * grow &&
-                   (!s.theta || std::fabs(s.move.turn_deg) <= fs::START_OK_HEADING_DEG * grow);
+          placed = s.off_in <= fs::OK_DISTANCE_IN * grow &&
+                   (!s.theta || std::fabs(s.move.turn_deg) <= fs::OK_HEADING_DEG * grow);
           s.state = placed ? State::Placed : State::Adjust;
         }
       }
@@ -153,8 +148,8 @@ void run(void*) {
       const bool measured = s.state == State::Adjust || s.state == State::Placed;
       const bool match_wait = pros::competition::is_connected() && pros::competition::is_disabled();
       const bool placing = !pros::competition::is_connected() && measured && drive_still() &&
-                           s.off_in <= fs::START_PLACING_RANGE_IN;
-      const bool show = fs::START_CHECK && fs::START_CONTROLLER_GUIDANCE &&
+                           s.off_in <= fs::PLACING_RANGE_IN;
+      const bool show = fs::ENABLED && fs::CONTROLLER_GUIDANCE &&
                         (match_wait ? (measured || s.state == State::CantSee) : placing);
       if (show) {
         char lines[3][16];
@@ -163,7 +158,7 @@ void run(void*) {
       }
       static State last_shown = State::Off;
       if (show && was_showing && s.state == State::Placed && last_shown == State::Adjust &&
-          fs::START_RUMBLE_WHEN_PLACED)
+          fs::RUMBLE_WHEN_PLACED)
         controller_ui::rumble(".");
       last_shown = show ? s.state : State::Off;
       was_showing = show;
@@ -191,7 +186,7 @@ void describe(const Status& s, char* out, unsigned size) {
   const char side = s.move.right_in >= 0 ? 'R' : 'L';
   const char along = s.move.forward_in >= 0 ? 'F' : 'B';
   char turn[32] = "";
-  if (s.theta && std::fabs(s.move.turn_deg) > fs::START_OK_HEADING_DEG)
+  if (s.theta && std::fabs(s.move.turn_deg) > fs::OK_HEADING_DEG)
     std::snprintf(turn, sizeof(turn), "  turn %s %.1f", s.move.turn_deg > 0 ? "CW" : "CCW",
                   std::fabs(s.move.turn_deg));
   const char* only = s.x && !s.y ? " (X only)" : (!s.x && s.y ? " (Y only)" : "");
@@ -217,18 +212,18 @@ void apply_at_auton_start() {
   Pose use = expected;
   const Status s = status();
   const bool fresh = s.ms != 0 && pros::millis() - s.ms < 500 && same_pose(s.expected, expected);
-  if (fs::START_CHECK && fresh && (s.state == State::Adjust || s.state == State::Placed)) {
+  if (fs::ENABLED && fresh && (s.state == State::Adjust || s.state == State::Placed)) {
     const double turn = s.theta ? std::fabs(s.move.turn_deg) : 0.0;
-    if (!fs::START_AUTO_CORRECT) {
+    if (!fs::AUTO_CORRECT) {
       if (s.state == State::Adjust) printf("[Start] robot was %.1f in off the start pose (auto-correct is off)\n", s.off_in);
-    } else if (s.off_in <= fs::START_MAX_CORRECT_IN && turn <= fs::START_MAX_CORRECT_DEG) {
+    } else if (s.off_in <= fs::MAX_CORRECT_IN && turn <= fs::MAX_CORRECT_DEG) {
       use = s.measured;
       printf("[Start] corrected for placement: %.2f in, %.1f deg off the start pose\n", s.off_in, turn);
     } else {
       printf("[Start] robot was %.1f in / %.1f deg off: too far to correct, using the route's start pose\n",
              s.off_in, turn);
     }
-  } else if (fs::START_CHECK && fresh && s.state == State::CantSee) {
+  } else if (fs::ENABLED && fresh && s.state == State::CantSee) {
     printf("[Start] the sensors couldn't confirm the placement; using the route's start pose\n");
   }
   chassis.odom_xyt_set(use.x, use.y, use.theta);

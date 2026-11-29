@@ -1,7 +1,7 @@
 /* This Source Code Form is subject to the Mozilla Public License, v. 2.0.
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// [Reaper] Touch dashboard. See auton_selector.hpp.
+// [Reaper] Touch dashboard.
 
 #include "Reaper-Template/api.hpp"
 #include "Reaper-Template/roller.hpp"
@@ -666,7 +666,7 @@ void ez::AutonSelector::refresh_roller() {
       std::snprintf(text, sizeof(text), "Optical: %s  h%.0f s%.2f p%d  [%s]", roller::color_name(s.seen), s.hue,
                     s.saturation, s.proximity, roller::mode_name(s.mode));
   }
-  // [Reaper] Auto clamp sensor reading, for setting DETECT_MM / CLEAR_MM in auto_clamp_settings.hpp.
+  // [Reaper] Auto clamp sensor reading, for setting DETECT_MM / CLEAR_MM in auto_clamp.hpp.
   if (RobotHardware::CLAW_DISTANCE_PORT != 0) {
     const std::size_t used = std::strlen(text);
     const double mm = auto_clamp::distance_mm();

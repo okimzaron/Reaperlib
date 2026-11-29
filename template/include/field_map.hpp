@@ -1,16 +1,8 @@
 #pragma once
 
-// [Reaper] Your field map (yours to edit).
-#include "Reaper-Template/field_map_core.hpp"
+// [Reaper] Field map. Guide: https://reaperlib.online/docs/#field-map
+#include "Reaper-Template/localization.hpp"
 
-// FIELD MAP FOR LOCALIZATION
-// List the field elements that can block a distance sensor's view of the wall: goals, loaders, barriers.
-// Localization then ignores any sensor whose beam would pass near one of them. Edit the SETTINGS section for
-// your game, rebuild, upload. Guide and measuring tips: https://reaperlib.online/docs/#field-map.
-//
-// Coordinates: inches from the field center, +X right and +Y forward as seen from your starting side (the
-// same frame as chassis.odom_xyt_set()). Take positions from your game manual's field drawings, then check
-// them with a tape measure on a real field.
 namespace field_map {
 
 inline localization::FieldMap obstacles() {

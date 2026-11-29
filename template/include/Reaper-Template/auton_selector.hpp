@@ -2,15 +2,13 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 #pragma once
 
-// [Reaper] Touch dashboard (Home, Routes, Motors, Sensors) built on EZ-Template's auton selector.
-// EZ's route list and SD card saving are kept; the screens are Reaper's. Colours and logo: src/team/.
-// Guide: https://reaperlib.online/docs/#brain-screen
+// [Reaper] Touch dashboard, built on EZ-Template's auton selector. Guide: https://reaperlib.online/docs/#brain-screen
 #include <atomic>
 #include "Reaper-Template/touch_gate.hpp"
 #include <vector>
 #include <functional>
 #include <array>
-#include "Reaper-Template/motor_status.hpp"
+#include "Reaper-Template/motor_monitor.hpp"
 #include "Reaper-Template/auton.hpp"
 #include "liblvgl/lvgl.h"
 

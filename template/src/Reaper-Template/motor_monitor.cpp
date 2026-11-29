@@ -1,4 +1,4 @@
-// [Reaper] Motor monitor task. See motor_monitor.hpp.
+// [Reaper] Motor monitor task.
 
 #include "main.h"
 

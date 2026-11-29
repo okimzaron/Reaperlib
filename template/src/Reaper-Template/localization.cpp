@@ -1,9 +1,8 @@
-// [Reaper] Localization task and wall resets. See localization.hpp.
+// [Reaper] Localization task, wall resets and contact resets.
 
 #include "Reaper-Template/localization.hpp"
 #include "Reaper-Template/lock.hpp"
 #include "Reaper-Template/vmp.hpp"
-#include "Reaper-Template/vmp_settings.hpp"
 #include "Reaper-Template/slip.hpp"
 #include "Reaper-Template/alliance.hpp"
 #include <cstdio>

@@ -6,27 +6,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #pragma once
 
-// [Reaper, idea from LightLib and RW-Template] PID auto-tuner for drive, heading, turn and swing.
-//
-// Put one call in an empty route, select it, and run it with the test-auton buttons (no field controller).
-// The robot drives (or turns) back and forth, adjusting kP and kD between runs:
-//   1. raises kP until the robot overshoots, then narrows in on the highest kP that doesn't,
-//   2. raises kP 30% past that on purpose, then finds the smallest kD that stops the overshoot,
-//   3. keeps raising kP (adding kD when it wobbles) while each run's score keeps improving.
-// The score is RW-Template's: 3 x final error + 2 x overshoot + 0.001 x ms until pid_wait() ended. Lower is better.
-//
-// While it runs, the brain shows each run as a graph and the controller shows kP / kD. The values are applied
-// live, and the last line printed to the terminal is ready to paste into default_constants() in src/autons.cpp.
-// Nothing is saved to the SD card: restart the program and the constants in default_constants() are back.
-//
-// Tune in this order: drive, heading, turn, swing. Use a charged battery and the real field tiles.
-// It refuses to run while a field controller / competition switch is connected.
-// Hand-tuning guide (what kP and kD do): https://reaperlib.online/docs/#pid-tuning
-//
-// Example:
-//   ez::Auton match_15() {
-//     return {"Tune turn", "Auto-tune turn PID", [] { autotune::turn(); }};
-//   }
+// [Reaper, idea from LightLib and RW-Template] PID auto-tuner.
 
 #include "Reaper-Template/util.hpp"
 
@@ -70,3 +50,26 @@ bool running();
 void cancel();
 
 }  // namespace autotune
+
+// ============================================================================================================
+// Brain screen for the auto-tuner (also used by feedforward::measure())
+// ============================================================================================================
+// [Reaper, idea from RW-Template] The current the current run drawn as a graph against
+// its target, plus three lines of text. It sits on LVGL's top layer over the dashboard; a tap hides it until
+// the next run starts. All functions are safe to call from any task: they only store values, and an LVGL
+// timer (on the display task) draws them.
+namespace autotune::screen {
+
+// Builds the overlay the first time, then shows it.
+void show();
+
+// Top line, status line and bottom line. nullptr leaves a line as it is.
+void text(const char* title, const char* status, const char* bottom);
+
+// Starts a new graph. The yellow line sits at `target` and the y axis runs from 0 to `full_scale`.
+void run_begin(double target, double full_scale);
+
+// Adds the next point to the current graph (the tuner adds one every 20 ms; extra points are dropped).
+void sample(double value);
+
+}  // namespace autotune::screen

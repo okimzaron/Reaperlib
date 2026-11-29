@@ -1,5 +1,4 @@
-// [Reaper] Version number. Change this together with the `version` file and VERSION in the Makefile.
-// (version.hpp next to this file describes the EZ-Template base Reaper is built on, not Reaper itself.)
+// [Reaper] Version number (also change the `version` file and VERSION in the Makefile).
 #pragma once
 
 #define REAPER_VERSION_MAJOR 1

@@ -12,7 +12,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 namespace ez {
 // [Reaper] Where a route starts on the field: inches from the field centre (+X right, +Y forward) and the
 // heading in degrees clockwise from +Y, written for red (see alliance.hpp). With a start pose, autonomous()
-// puts odometry there before the route runs, and the start-position check (field_settings.hpp) shows how
+// puts odometry there before the route runs, and the start-position check (start_check.hpp) shows how
 // to place the robot on it.
 struct StartPose {
   double x = 0, y = 0, theta = 0;

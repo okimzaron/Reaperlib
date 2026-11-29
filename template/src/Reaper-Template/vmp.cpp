@@ -1,4 +1,4 @@
-// [Reaper] VMP task. See vmp.hpp for what it watches and how to use it.
+// [Reaper] VMP task.
 
 #include "Reaper-Template/vmp.hpp"
 
@@ -7,8 +7,7 @@
 #include <cstdio>
 
 #include "Reaper-Template/lock.hpp"
-#include "Reaper-Template/subsystems.hpp"  // chassis, for settle()
-#include "Reaper-Template/vmp_settings.hpp"
+#include "robot_hardware.hpp"
 #include "pros/imu.h"
 #include "pros/rtos.hpp"
 

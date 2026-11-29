@@ -20,7 +20,7 @@
   `spin`, `stop`, `seek`, `wait`, `roll_to_target`, `maintain`, `maintain_for`.
 - Recognises red, yellow and blue; rolls to the alliance color, never stops on yellow.
 - Hold **X** in driver control. Live optical readout on the Motors page and
-  `[Roller] Sees ...` in the terminal. Thresholds in `roller_settings.hpp`.
+  `[Roller] Sees ...` in the terminal. Thresholds at the top of `roller.hpp`.
 
 **Removed**
 - The two "toggle" motors (`TOGGLE_LEFT_PORT`, `TOGGLE_RIGHT_PORT`, `ToggleL`,
@@ -50,13 +50,36 @@
 - Search from LightLib, score and "good enough" stop from RW-Template (see CREDITS.md).
 - `controller_ui::override_set()` / `override_clear()` to show other text on the controller.
 
+**Files: one per feature** (where things moved)
+- Each Reaper feature is now a single header that reads top to bottom: SETTINGS (yours to edit), WHAT YOU
+  CALL, HOW IT WORKS. Function and setting names are unchanged except the start-position check settings
+  (below). Code that includes `main.h` needs no changes.
+
+  | Was | Now |
+  |---|---|
+  | `lift_settings.hpp`, `lift_core.hpp`, `sequence_core.hpp` | `lift.hpp` |
+  | `roller_settings.hpp`, `roller_core.hpp` | `roller.hpp` |
+  | `vmp_settings.hpp`, `vmp_core.hpp` | `vmp.hpp` |
+  | `slip_settings.hpp`, `slip_core.hpp` | `slip.hpp` |
+  | `auto_clamp_settings.hpp`, `auto_clamp_core.hpp` | `auto_clamp.hpp` |
+  | `localization_core.hpp`, `field_map_core.hpp` | `localization.hpp` |
+  | `start_check_core.hpp`, start-check half of `field_settings.hpp` | `start_check.hpp` |
+  | `alliance.cpp`, `FIELD_SYMMETRY` half of `field_settings.hpp` | `alliance.hpp` (header only) |
+  | `motor_status.hpp` | `motor_monitor.hpp` |
+  | `reaper_splash_assets.hpp` | `reaper_splash.hpp` |
+  | `autotune_screen.hpp` / `.cpp` | `autotune.hpp` / `autotune.cpp` |
+  | `subsystems.hpp` (`chassis`, `claw`, ... short names) | bottom of `robot_hardware.hpp` |
+  | `rw/mcl.*`, `rw/utils.*` | `rw_mcl.*`, `rw_utils.*` (RW-Template credit at the top of each) |
+- Start-position check settings moved from `field_settings::START_*` to `start_check::settings::*` without
+  the prefix (`START_CHECK` is now `ENABLED`).
+
 **Auto clamp** (new, not yet tested on a robot)
 - A distance sensor looking into the claw (`CLAW_DISTANCE_PORT` in `robot_hardware.hpp`). When a pin / cup
   sits in front of it, the claw closes by itself until it stalls on it, then keeps a light grip
   (`HOLD_POWER`) until you press open. One rumble when it grabs.
 - After opening it won't grab again until the object has left the sensor, so dropping something doesn't
   re-grab it. Closing by hand on an object also turns into a hold when you let go.
-- Driver control only. Settings in `auto_clamp_settings.hpp`; live reading on the Motors page
+- Driver control only. Settings at the top of `auto_clamp.hpp`; live reading on the Motors page
   ("Claw 38mm [ready]"). Optional on/off button `AUTO_CLAMP_TOGGLE` in `robot_controls.hpp`. With no sensor
   the claw buttons work exactly as before.
 
@@ -69,11 +92,11 @@
 - `autonomous()` puts odometry on the start pose, or on the measured pose when the robot is a
   little off (2 in / 3 deg by default), so a slightly-off placement doesn't cost points.
 - Heading is only measured when the sensors are spread along a wall; otherwise it shows
-  "heading: n/a" and a physical aligner covers it. Settings in `field_settings.hpp`.
+  "heading: n/a" and a physical aligner covers it. Settings at the top of `start_check.hpp`.
 
 **Alliance**
 - The RED/BLUE button is the one alliance setting: roller colour plus route flipping.
-- `FIELD_SYMMETRY` in `field_settings.hpp` (this game: `ROTATE_180`, so routes run unchanged).
+- `FIELD_SYMMETRY` at the top of `alliance.hpp` (this game: `ROTATE_180`, so routes run unchanged).
   For mirrored fields, `alliance::x()`, `heading()` and `swing()` flip numbers when blue is
   picked, and start poses flip automatically.
 
@@ -82,7 +105,7 @@
   wheel-measured turn with the IMU (needs `chassis.drive_width_set()`).
 - Prints each slip during a route; localization trusts odometry less until a reading
   confirms the position. `slip::slipping()`, `slip::last()`, `slip::count()`.
-- Settings in `slip_settings.hpp`. Off by itself with no tracking wheel and no drive width.
+- Settings at the top of `slip.hpp`. Off by itself with no tracking wheel and no drive width.
 
 **Localization**
 - `localization::confident()` and `localization::lost()`, so routes can wall-reset only when
@@ -115,7 +138,7 @@
 - Tipping (IMU 1 / IMU 2, mount-independent tilt) and lift-sway (lift IMU) warnings:
   controller rumble, `!TIPPING` / `!LIFT SWAY` on the controller, optional drive
   speed cap. Localization pauses corrections briefly after a hit.
-- All thresholds in the new `vmp_settings.hpp`.
+- All thresholds at the top of `vmp.hpp`.
 
 **From LemLib**
 - Swing to face a point: `pid_swing_set(ez::LEFT_SWING, {x, y}, ez::fwd, speed)`. It
