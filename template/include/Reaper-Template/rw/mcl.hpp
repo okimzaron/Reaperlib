@@ -18,4 +18,6 @@ bool mclCorrect(double heading_deg, const MclReading* readings, int reading_coun
 void mclEstimate(double& x, double& y, double& spread_x, double& spread_y);
 void mclNudge(double& x, double& y, double est_x, double est_y, double spread_x, double spread_y);
 void mclSeed(unsigned int seed);
+// [Reaper] Adds random spread (standard deviation, inches) to every particle, e.g. after a wheel slip.
+void mclSpread(double sigma_in);
 }  // namespace reaper_rw

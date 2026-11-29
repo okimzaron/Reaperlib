@@ -4,6 +4,9 @@
 #include "Reaper-Template/lock.hpp"
 #include "Reaper-Template/vmp.hpp"
 #include "Reaper-Template/vmp_settings.hpp"
+#include "Reaper-Template/slip.hpp"
+#include "Reaper-Template/alliance.hpp"
+#include <cstdio>
 #include "pros/distance.h"
 #include <algorithm>
 #include <atomic>
@@ -53,8 +56,10 @@ void run() {
     // filter keeps running but its corrections are not applied (checked outside the lock: vmp has its own).
     const std::uint32_t holdoff = vmp::settings::LOCALIZATION_HOLDOFF_MS;
     const bool recently_hit = holdoff > 0 && vmp::impact_since(pros::millis() - holdoff);
+    const double slipped = slip::take_unaccounted();  // [Reaper] outside the lock: slip has its own
     {
       ez::PlainGuard<pros::Mutex> guard(mutex);
+      engine->doubt(slipped);
       const auto s = sample();
       const auto correction = engine->update(s, readings);
       if (!recently_hit && correction.valid && (correction.x != 0 || correction.y != 0))
@@ -91,6 +96,16 @@ Pose getPose() {
 Diagnostics diagnostics() {
   ez::KillSafeGuard<pros::Mutex> guard(mutex);
   return engine ? engine->diagnostics() : Diagnostics{};
+}
+bool lost() {
+  if (!task) return false;
+  const Diagnostics d = diagnostics();
+  return d.ready && (d.slip_unresolved || d.gap > 4.0 || std::max(d.spread_x, d.spread_y) > 6.0);
+}
+bool confident(double max_spread_in) {
+  if (!task) return false;
+  const Diagnostics d = diagnostics();
+  return d.ready && std::max(d.spread_x, d.spread_y) <= max_spread_in && !lost();
 }
 bool distance_reset(Sensor sensor, std::uint32_t average_ms) {
   const unsigned i = static_cast<unsigned>(sensor);
@@ -141,6 +156,68 @@ bool distance_reset(Sensor sensor, std::uint32_t average_ms) {
   return report(ResetResult::Applied);
 }
 
+// [Reaper] Contact reset. See localization.hpp.
+namespace {
+// Still = the drive wheels stopped and every working chassis IMU quiet (or no working IMU at all).
+bool robot_still() {
+  if (std::abs(drive->drive_velocity_left()) >= 5 || std::abs(drive->drive_velocity_right()) >= 5) return false;
+  const auto imus = vmp::snapshot();
+  for (int i = 0; i < 2; ++i)  // slots 0 and 1 are the chassis IMUs; an unplugged or unused one is skipped
+    if (imus[i].state == vmp::State::active) return false;
+  return true;
+}
+}  // namespace
+
+bool contact_reset(const Contact& contact, std::uint32_t settle_ms) {
+  if (!drive || !engine) return report(ResetResult::NotRunning);
+  double cx = contact.x, cy = contact.y, ct = contact.theta;
+  alliance::pose(cx, cy, ct);  // written for red
+  if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(ct)) return report(ResetResult::Refused);
+
+  // Let the impact ring down, then wait for 100 ms of stillness.
+  const std::uint32_t start = pros::millis();
+  pros::delay(60);
+  std::uint32_t still_since = 0;
+  bool settled = false;
+  while (pros::millis() - start < settle_ms) {
+    if (robot_still()) {
+      if (!still_since) still_since = pros::millis();
+      if (pros::millis() - still_since >= 100) {
+        settled = true;
+        break;
+      }
+    } else {
+      still_since = 0;
+    }
+    pros::delay(10);
+  }
+  if (!settled) return report(ResetResult::NotSettled);
+
+  double dx = 0, dy = 0, dt = 0;
+  bool too_far = false, applied = false;
+  {
+    ez::KillSafeGuard<pros::Mutex> guard(mutex);
+    const auto s = sample();
+    dx = contact.fix_x ? cx - s.pose.x : 0.0;
+    dy = contact.fix_y ? cy - s.pose.y : 0.0;
+    dt = contact.fix_theta ? std::remainder(ct - s.pose.theta, 360.0) : 0.0;
+    too_far = std::hypot(dx, dy) > contact.max_jump || std::fabs(dt) > contact.max_turn;
+    if (!too_far && drive->localization_correct(s.epoch, dx, dy, true)) {
+      if (contact.fix_theta) drive->odom_theta_set(ct);  // also resets the IMU heading and the heading-hold target
+      engine->reset(sample());
+      applied = true;
+    }
+  }
+  // Printing outside the lock: terminal output can block.
+  if (too_far) {
+    printf("[Contact] refused: odometry is %.1f in / %.1f deg from that contact\n", std::hypot(dx, dy), std::fabs(dt));
+    return report(ResetResult::Refused);
+  }
+  if (!applied) return report(ResetResult::Refused);
+  printf("[Contact] reset: moved %.2f in%s\n", std::hypot(dx, dy), contact.fix_theta ? ", heading squared" : "");
+  return report(ResetResult::Applied);
+}
+
 ResetResult last_reset_result() { return last_result.load(); }
 
 const char* reset_result_name(ResetResult result) {
@@ -161,6 +238,8 @@ const char* reset_result_name(ResetResult result) {
       return "field element in the way";
     case ResetResult::Refused:
       return "refused (angle, not settled, or jump too big)";
+    case ResetResult::NotSettled:
+      return "robot still moving";
     default:
       return "none";
   }

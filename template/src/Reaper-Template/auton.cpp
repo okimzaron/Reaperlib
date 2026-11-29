@@ -36,3 +36,12 @@ ez::Auton::Auton(std::string name, std::string description,
     : Name(std::move(name)),
       Description(std::move(description)),
       auton_call(std::move(callback)) {}
+
+// [Reaper] Route with a start pose.
+ez::Auton::Auton(std::string name, std::string description, StartPose start_pose,
+                 std::function<void()> callback)
+    : Name(std::move(name)),
+      Description(std::move(description)),
+      auton_call(std::move(callback)),
+      has_start(true),
+      start(start_pose) {}

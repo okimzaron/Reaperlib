@@ -14,6 +14,15 @@ void set_pose(Pose pose);
 Pose getPose();
 Diagnostics diagnostics();
 
+// [Reaper] "Am I sure where I am?" for routes:
+//   if (!localization::confident()) localization::distance_reset(localization::Sensor::left, 150);
+// confident(): localization is running, the filter's spread is at most max_spread_in on both axes, and it
+// isn't lost(). False when no distance sensors are configured (it can't tell).
+// lost(): a wheel slip hasn't been confirmed by a reading yet, the filter and odometry disagree by more
+// than 4 in, or the spread is over 6 in. A wall reset or a few accepted readings clear it.
+bool confident(double max_spread_in = 1.5);
+bool lost();
+
 // Snap one axis of the position to a wall seen by `sensor`. The robot must be stopped (vmp::settle() is
 // the easy way). False means rejected; last_reset_result() says why.
 //
@@ -32,7 +41,19 @@ enum class ResetResult {
   RobotMoved,     // the robot moved while readings were being collected
   Blocked,        // a field element in include/field_map.hpp is between the sensor and the wall
   Refused,        // reading not square to a wall, robot not settled, or jump over DISTANCE_RESET_MAX_JUMP
+  NotSettled,     // [Reaper] contact_reset(): the robot was still moving / bouncing when the wait ran out
 };
+// [Reaper] Contact reset: snap odometry to a known contact pose (field_map.hpp) while the robot is pressed
+// against that element. Call it after pushing in, e.g. with the aligner on a goal or at a match loader:
+//   chassis.pid_drive_set(10_in, 60);
+//   chassis.pid_wait();
+//   localization::contact_reset(field_map::GOAL_1);
+// The hit makes the robot, and a sprung tracking wheel, bounce. So it first waits (up to settle_ms) for the
+// drive to stop and the IMU to go quiet, then resets. Any drift or bounced counts before that are wiped out.
+// Doesn't need distance sensors. False means refused; last_reset_result() says why (NotSettled, or Refused
+// when odometry was further than contact.max_jump / max_turn from the contact).
+bool contact_reset(const Contact& contact, std::uint32_t settle_ms = 500);
+
 ResetResult last_reset_result();
 const char* reset_result_name(ResetResult result);
 }  // namespace localization

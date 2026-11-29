@@ -20,12 +20,18 @@ Created by Za'Ron Lee, 4588G Gambit.
 | Setup | All ports and sensor positions in one file, [`include/robot_hardware.hpp`](include/robot_hardware.hpp). All driver buttons in another, [`include/robot_controls.hpp`](include/robot_controls.hpp). Duplicate buttons fail the build. |
 | Lift | One background controller with travel limits, named presets, optional rotation sensor, gravity compensation, gain scheduling and fault detection. |
 | Sequences | Lift, claw, pneumatic and wait steps that run in order without blocking your code. |
+| Auto clamp | A distance sensor in the claw closes it on a pin or cup and holds it until you press open. |
 | Pneumatics | `ez::Piston` plus `ez::PistonGroup` for pistons that fire together. |
 | Roller | One motor and an optical sensor. Rolls to your alliance colour (red or blue) and never stops on yellow. |
 | Localization | Up to four distance sensors correct the robot's X/Y position against the field walls, using RW-Template's particle filter. Averaged wall resets, a sensor confidence check and a field map of obstacles. |
 | IMUs | IMU 1 gives the heading; an optional IMU 2 takes over if IMU 1 fails. An optional lift IMU watches for lift sway. One IMU is all you need. |
 | Brain screen | An animated scythe splash during calibration, then a touch dashboard with Home, Routes (15 match + 3 skills slots, red/blue alliance), Motors (every configured motor) and Sensors (every configured IMU). Your team's name, logo and colours in one file. |
 | Controller | Live X/Y, heading and lift position on the controller screen, plus tipping and lift-sway warnings. |
+| Auto-tuner | `autotune::drive()`, `heading()`, `turn()` and `swing()` find kP and kD by driving back and forth, with each run graphed on the brain and kP / kD on the controller. Builds on LightLib's search and RW-Template's scoring. |
+| Start-position check | Give a route a start pose and the distance sensors say how to move the robot onto it before the match (brain and controller), then autonomous starts from the measured pose when it's slightly off. |
+| Alliance | The red/blue button sets the roller colour and, on a mirrored field, flips routes. |
+| Slip detection | Drive wheels against tracking wheels and the IMU; slips are printed and make localization trust odometry less. |
+| Feedforward | Optional kS and battery compensation for autonomous motions, measured on the robot with `feedforward::measure()`. Driver control is never changed. |
 | Testing | **Down + B** runs the selected auton when no field is connected. Press it again to cancel. |
 | Diagnostics | Motor monitor, IMU motion monitor (VMP: still / hit / tip / lift-sway detection) and clear startup messages. |
 
@@ -70,7 +76,8 @@ For drive motions and tuning, EZ-Template's own docs apply directly:
 include/robot_hardware.hpp      <- your ports and sensor positions
 include/robot_controls.hpp      <- your controller buttons and drive style
 include/field_map.hpp           <- field elements that block distance sensors (per game)
-include/Reaper-Template/        <- template headers (lift_, roller_ and vmp_settings.hpp are yours to edit)
+include/Reaper-Template/        <- template headers (the *_settings.hpp files are yours to edit:
+                                   lift_, roller_, vmp_, field_ and slip_settings.hpp)
 src/main.cpp                    <- initialize, autonomous, opcontrol
 src/autons.cpp                  <- PID constants and motion defaults
 src/routes/                     <- your match and skills routes
@@ -100,5 +107,5 @@ left as it was.
 
 Reaper is released under the Mozilla Public License 2.0 ([LICENSE.md](LICENSE.md)).
 It's built on work by EZ-Robotics (EZ-Template), Richard Wang (RW-Template), Purdue
-SIGBots (PROS, OkapiLib), LVGL, and ideas from LemLib and RCL-Tracking. See [CREDITS.md](CREDITS.md) for exactly
+SIGBots (PROS, OkapiLib), LVGL, and ideas from LemLib, LightLib and RCL-Tracking. See [CREDITS.md](CREDITS.md) for exactly
 what came from where, and [`licenses/`](licenses/) for the license texts.

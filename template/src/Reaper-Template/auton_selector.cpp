@@ -6,10 +6,13 @@
 #include "Reaper-Template/api.hpp"
 #include "Reaper-Template/roller.hpp"
 #include "Reaper-Template/vmp.hpp"
+#include "Reaper-Template/start_check.hpp"
+#include "Reaper-Template/auto_clamp.hpp"
 #include "team_theme.hpp"
 #include <algorithm>
 #include <utility>
 #include <cstdio>
+#include <cstring>
 #include <cmath>
 #include "pros/rtos.hpp"
 #include "liblvgl/llemu.hpp"
@@ -177,6 +180,11 @@ void ez::AutonSelector::selected_auton_call() {
   if (index >= 0 && index < static_cast<int>(Autons.size()) && Autons[index].auton_call)
     Autons[index].auton_call();
   selection_lock(false);
+}
+
+const ez::Auton* ez::AutonSelector::selected_auton() const {
+  const int index = selected_index_.load();
+  return index >= 0 && index < static_cast<int>(Autons.size()) ? &Autons[index] : nullptr;
 }
 
 void ez::AutonSelector::selection_lock(bool locked) {
@@ -377,6 +385,7 @@ void ez::AutonSelector::refresh_timer_cb(lv_timer_t*) {
   }
   if (self->view_ == View::Motors) self->refresh_roller();  // 10 Hz so colour changes show promptly
   if (self->view_ == View::Sensors && self->motor_tick_ % 2 == 0) self->refresh_sensors();  // 5 Hz
+  if (self->view_ == View::Home && self->motor_tick_ % 2 == 0) self->refresh_start_check();  // 5 Hz
 }
 void ez::AutonSelector::entry_button_cb(lv_event_t* event) {
   auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
@@ -450,6 +459,15 @@ void ez::AutonSelector::build_dashboard(int width, int height) {
   lv_obj_set_style_text_color(home_status_, lv_color_hex(theme::ACCENT), 0);
   lv_obj_set_style_text_align(home_status_, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(home_status_, LV_LABEL_LONG_DOT);
+
+  // [Reaper] Start-position check, just above the selected-route line.
+  home_start_ = lv_label_create(home_panel_);
+  lv_obj_set_pos(home_start_, 10, height - 50);
+  lv_obj_set_size(home_start_, content_width - 20, 20);
+  lv_obj_set_style_text_color(home_start_, lv_color_hex(theme::NAV_IDLE), 0);
+  lv_obj_set_style_text_align(home_start_, LV_TEXT_ALIGN_CENTER, 0);
+  lv_label_set_long_mode(home_start_, LV_LABEL_LONG_DOT);
+  lv_label_set_text(home_start_, "");
 
   auto* title = lv_label_create(motors_panel_);
   lv_label_set_text(title, "MOTORS | CONNECTION + TEMP");
@@ -621,19 +639,43 @@ void ez::AutonSelector::tilt_zero_cb(lv_event_t* event) {
 }
 
 // Motors page legend line: shows what the roller's optical sensor sees, so colour thresholds can be checked on the real robot.
+// [Reaper] Home page line for the start-position check: red until placed, green once placed.
+void ez::AutonSelector::refresh_start_check() {
+  if (!home_start_) return;
+  const auto status = start_check::status();
+  char text[96];
+  start_check::describe(status, text, sizeof(text));
+  std::uint32_t color = theme::NAV_IDLE;
+  if (status.state == start_check::State::Placed) color = theme::OK;
+  else if (status.state == start_check::State::Adjust) color = theme::BAD;
+  else if (status.state == start_check::State::CantSee) color = theme::WARN;
+  if (std::strcmp(lv_label_get_text(home_start_), text) != 0) lv_label_set_text(home_start_, text);
+  lv_obj_set_style_text_color(home_start_, lv_color_hex(color), 0);
+}
+
 void ez::AutonSelector::refresh_roller() {
   if (!roller_label_) return;
-  if (RobotHardware::ROLLER_OPTICAL_PORT == 0) {
-    lv_label_set_text(roller_label_, "Green: motor detected   Red: check port");
-    return;
-  }
-  const auto s = roller::status();
   char text[96];
-  if (!s.sensor_ok)
-    std::snprintf(text, sizeof(text), "Optical P%d: no sensor", RobotHardware::ROLLER_OPTICAL_PORT);
-  else
-    std::snprintf(text, sizeof(text), "Optical: %s  h%.0f s%.2f p%d  [%s]", roller::color_name(s.seen), s.hue,
-                  s.saturation, s.proximity, roller::mode_name(s.mode));
+  if (RobotHardware::ROLLER_OPTICAL_PORT == 0) {
+    std::snprintf(text, sizeof(text), "Green: motor detected   Red: check port");
+  } else {
+    const auto s = roller::status();
+    if (!s.sensor_ok)
+      std::snprintf(text, sizeof(text), "Optical P%d: no sensor", RobotHardware::ROLLER_OPTICAL_PORT);
+    else
+      std::snprintf(text, sizeof(text), "Optical: %s  h%.0f s%.2f p%d  [%s]", roller::color_name(s.seen), s.hue,
+                    s.saturation, s.proximity, roller::mode_name(s.mode));
+  }
+  // [Reaper] Auto clamp sensor reading, for setting DETECT_MM / CLEAR_MM in auto_clamp_settings.hpp.
+  if (RobotHardware::CLAW_DISTANCE_PORT != 0) {
+    const std::size_t used = std::strlen(text);
+    const double mm = auto_clamp::distance_mm();
+    if (mm < 0)
+      std::snprintf(text + used, sizeof(text) - used, "  |  Claw: --  [%s]", auto_clamp::state_name(auto_clamp::state()));
+    else
+      std::snprintf(text + used, sizeof(text) - used, "  |  Claw %.0fmm [%s]", mm,
+                    auto_clamp::state_name(auto_clamp::state()));
+  }
   lv_label_set_text(roller_label_, text);
 }
 

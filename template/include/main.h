@@ -27,6 +27,12 @@
 
 #include "Reaper-Template/api.hpp"
 #include "Reaper-Template/controller_ui.hpp"
+#include "Reaper-Template/autotune.hpp"
+#include "Reaper-Template/alliance.hpp"
+#include "Reaper-Template/start_check.hpp"
+#include "Reaper-Template/slip.hpp"
+#include "Reaper-Template/auto_clamp.hpp"
+#include "Reaper-Template/feedforward.hpp"
 #include "Reaper-Template/reaper_splash.hpp"
 #include "Reaper-Template/localization.hpp"
 #include "Reaper-Template/roller.hpp"

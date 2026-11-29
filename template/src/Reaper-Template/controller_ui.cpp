@@ -3,13 +3,39 @@
 #include "main.h"
 #include "Reaper-Template/controller_ui.hpp"
 #include "Reaper-Template/vmp_settings.hpp"
+#include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 
 namespace controller_ui {
 namespace {
 pros::task_t worker = nullptr;
+
+// Override text. Written by one task at a time (the auto-tuner), read by the display task. A sequence counter
+// instead of a lock: it is odd while the text is being written, and the reader skips a pass that saw it change.
+std::atomic<unsigned> override_seq{0};
+std::atomic<bool> override_on{false};
+std::atomic<std::uint32_t> override_until{0};  // pros::millis() deadline, 0 = no deadline
+char override_text[3][16] = {};
+
+// Rumble asked for by another task (must point at a string literal). Sent on the next pass.
+std::atomic<const char*> pending_rumble{nullptr};
+
+// Copies the override text into out. False when no override is showing or the text was mid-write.
+bool override_read(char (&out)[3][16]) {
+  if (!override_on.load()) return false;
+  const std::uint32_t until = override_until.load();
+  if (until != 0 && static_cast<std::int32_t>(pros::millis() - until) >= 0) {
+    override_on.store(false);
+    return false;
+  }
+  const unsigned before = override_seq.load();
+  if (before & 1u) return false;
+  std::memcpy(out, override_text, sizeof(out));
+  return override_seq.load() == before;
+}
 
 
 // Exactly 15 visible columns, padded to erase old longer readings. Never
@@ -70,8 +96,15 @@ void run(void*) {
         continue;
       }
       last_alert = warning.alert;
+      if (const char* pattern = pending_rumble.exchange(nullptr)) {
+        master.rumble(pattern);
+        pros::delay(100);
+        continue;
+      }
       char text[16];
-      line_format(text, row, pose, lift_state, warning);
+      char override_lines[3][16];
+      if (override_read(override_lines)) std::snprintf(text, sizeof(text), "%-15.15s", override_lines[row]);
+      else line_format(text, row, pose, lift_state, warning);
       const auto now = pros::millis();
       if (std::strcmp(text, last[row]) != 0 || now - last_sent[row] >= 1000) {
         if (master.set_text(row, 0, text) == 1) {
@@ -87,6 +120,21 @@ void run(void*) {
     pros::delay(100);
   }
 }
+}
+
+void override_set(const char* line0, const char* line1, const char* line2, unsigned hold_ms) {
+  const char* lines[3] = {line0, line1, line2};
+  override_seq.fetch_add(1);  // odd: being written
+  for (int i = 0; i < 3; ++i) std::snprintf(override_text[i], sizeof(override_text[i]), "%s", lines[i] ? lines[i] : "");
+  override_seq.fetch_add(1);  // even: complete
+  override_until.store(hold_ms ? (pros::millis() + hold_ms) | 1u : 0);  // |1 so a deadline is never 0
+  override_on.store(true);
+}
+
+void override_clear() { override_on.store(false); }
+
+void rumble(const char* pattern) {
+  if (pattern) pending_rumble.store(pattern);
 }
 
 bool start() {

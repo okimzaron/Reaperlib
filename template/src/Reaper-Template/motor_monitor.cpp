@@ -25,7 +25,8 @@ std::vector<ez::MotorStatus> inventory() {
   std::vector<int> sensors{RobotHardware::IMU_1_PORT, RobotHardware::IMU_2_PORT,
     RobotHardware::LIFT_IMU_PORT, RobotHardware::DISTANCE_FRONT.port,
     RobotHardware::DISTANCE_RIGHT.port, RobotHardware::DISTANCE_BACK.port,
-    RobotHardware::DISTANCE_LEFT.port, RobotHardware::ROLLER_OPTICAL_PORT};
+    RobotHardware::DISTANCE_LEFT.port, RobotHardware::ROLLER_OPTICAL_PORT,
+    RobotHardware::CLAW_DISTANCE_PORT};
   for (const auto& tracker : {RobotHardware::LEFT_TRACKER, RobotHardware::RIGHT_TRACKER})
     if (tracker.enabled && tracker.type != hardware::TrackerType::ADI)
       sensors.push_back(tracker.smart_port);

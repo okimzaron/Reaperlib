@@ -32,6 +32,8 @@ class AutonSelector {
   void ui_show();
   bool ui_enabled() const;
   void selection_lock(bool locked); // Manual runner clears this when cancelled.
+  bool running() const { return running_.load(); }  // [Reaper] true while a route is being run
+  const Auton* selected_auton() const;  // [Reaper] the selected route, or nullptr when none is registered
   void dashboard_configure(const void* logo, std::function<std::vector<MotorStatus>()> provider);
  private:
   detail::TouchGate touch_;
@@ -53,6 +55,8 @@ class AutonSelector {
   void refresh_sensors();
   static void tilt_zero_cb(lv_event_t* event);
   lv_obj_t *home_status_ = nullptr, *motor_page_label_ = nullptr;
+  lv_obj_t* home_start_ = nullptr;  // [Reaper] start-position check line on the Home page
+  void refresh_start_check();
   lv_obj_t* roller_label_ = nullptr;  // Motors page: live optical colour readout
   void refresh_roller();
   lv_obj_t *motor_prev_ = nullptr, *motor_next_ = nullptr;

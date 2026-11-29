@@ -527,6 +527,31 @@ public:
   double drive_width_get();
 
   /**
+   * [Reaper] Feedforward for autonomous motions: the power it takes to get the drive moving at all (kS),
+   * added on top of the PID output so small corrections at the end of a motion actually move the robot.
+   * Driver control is never changed, and a motion's top speed isn't either: the extra power only fills the
+   * gap below the speed you asked for. 0 turns it off (the default).
+   * Measure both numbers with feedforward::measure() (see feedforward.hpp).
+   *
+   * \param ks_drive
+   *        kS for drives and odom motions, in output units (0-127)
+   * \param ks_turn
+   *        kS for turns and swings, in output units (0-127). Turning usually needs more (the wheels scrub)
+   */
+  void drive_feedforward_set(double ks_drive, double ks_turn);
+  double drive_feedforward_drive_get();
+  double drive_feedforward_turn_get();
+
+  /**
+   * [Reaper] Battery compensation for autonomous motions. Below nominal_volts it raises the output by
+   * nominal / battery (smoothed over about a second), so a tired battery drives like a fresh one. A battery
+   * at or above nominal_volts is never touched, so a fresh battery drives exactly as without this. Off by
+   * default: feedforward::measure() on a full and a tired battery tells you whether your robot needs it.
+   */
+  void drive_battery_compensation_set(bool on, double nominal_volts = 12.0);
+  bool drive_battery_compensation_get();
+
+  /**
    * Sets the current X coordinate of the robot.
    *
    * \param x
@@ -4210,6 +4235,14 @@ private:
    *        voltage for right side, -127 to 127
    */
   void private_drive_set(int left, int right);
+
+  // [Reaper] Every autonomous PID motion sends its output through here: adds feedforward and battery
+  // compensation (when set), then calls private_drive_set(). Driver control doesn't come through here.
+  // ks_left / ks_right = false leaves kS off that side (the side a swing holds still).
+  void auton_drive_set(double left, double right, bool ks_left = true, bool ks_right = true);
+  double ff_ks_drive = 0, ff_ks_turn = 0;
+  bool ff_battery_on = false;
+  double ff_nominal_volts = 12.0, ff_battery_volts = 0;
 
   /**
    * Returns joystick value clipped to JOYSTICK_THRESHOLD

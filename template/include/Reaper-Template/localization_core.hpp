@@ -48,6 +48,9 @@ struct Diagnostics {
   unsigned accepted = 0;
   unsigned blocked = 0;  // sensors skipped last update because a mapped field element was in the way
   bool ready = false;
+  // [Reaper] For localization::confident() / lost():
+  double gap = 0;               // inches between the filter's estimate and odometry
+  bool slip_unresolved = false; // a wheel slip was reported and no reading has confirmed the position since
 };
 inline bool valid_config(const Config& c) {
   if (c.particles < 1 || c.particles > 1000 || !std::isfinite(c.field_half_size) || c.field_half_size <= 0 ||
@@ -74,6 +77,13 @@ class Engine {
  public:
   explicit Engine(const Config& config) : config_(config) {}
   Diagnostics diagnostics() const { return diag_; }
+  // [Reaper] A wheel slip of `inches`: widen the particle cloud so the next readings count for more than
+  // odometry, and report the position as unconfirmed until a reading is accepted.
+  void doubt(double inches) {
+    if (!initialized_ || !(inches > 0)) return;
+    reaper_rw::mclSpread(std::min(inches, 12.0));
+    diag_.slip_unresolved = true;
+  }
   void reset(const Sample& s) {
     reaper_rw::mclInit(config_.particles, s.pose.x, s.pose.y, 1.0);
     previous_ = s;
@@ -165,6 +175,7 @@ class Engine {
         if (reaper_rw::mclCorrect(then->pose.theta, readings, count, config_.field_half_size,
                                   diag_.speed_ips * 0.01, sx, sy)) {
           diag_.accepted = count;
+          diag_.slip_unresolved = false;
           have_measurement_ = true;
           measurement_ms_ = s.ms;
         }
@@ -173,6 +184,7 @@ class Engine {
     }
     reaper_rw::mclEstimate(diag_.estimate.x, diag_.estimate.y, diag_.spread_x, diag_.spread_y);
     diag_.estimate.theta = s.pose.theta;
+    diag_.gap = std::hypot(diag_.estimate.x - s.pose.x, diag_.estimate.y - s.pose.y);
     if (!have_measurement_ || s.ms - measurement_ms_ > 300)
       return {};
     double x = s.pose.x, y = s.pose.y;

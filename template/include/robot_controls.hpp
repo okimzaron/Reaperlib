@@ -61,6 +61,8 @@ class RobotControls {
   static constexpr int CLAW_FORWARD_POWER = 127;
   static constexpr Button CLAW_REVERSE = btn::L1;
   static constexpr int CLAW_REVERSE_POWER = 127;
+  // Auto clamp on/off during a match (only with a CLAW_DISTANCE_PORT). btn::NONE = always on.
+  static constexpr Button AUTO_CLAMP_TOGGLE = btn::NONE;
 
   // Roller (hold): turn to the alliance colour picked on the brain screen and hold it. Release stops.
   static constexpr Button ROLLER_TO_COLOR = btn::A;
@@ -97,8 +99,9 @@ class RobotControls {
   static void apply(ez::Drive& chassis);
 
   // ---- Compile-time checks ----
-  static constexpr Button DRIVER_ACTIONS[] = {LIFT_UP,      LIFT_DOWN,       LIFT_RETURN,  CLAW_FORWARD,
-                                              CLAW_REVERSE, ROLLER_TO_COLOR, TEST_AUTON_1, TEST_AUTON_2};
+  static constexpr Button DRIVER_ACTIONS[] = {LIFT_UP,         LIFT_DOWN,    LIFT_RETURN,  CLAW_FORWARD,
+                                              CLAW_REVERSE,    ROLLER_TO_COLOR, TEST_AUTON_1, TEST_AUTON_2,
+                                              AUTO_CLAMP_TOGGLE};
   static constexpr bool driver_buttons_unique() {
     constexpr int count = sizeof(DRIVER_ACTIONS) / sizeof(DRIVER_ACTIONS[0]);
     for (int i = 0; i < count; ++i)

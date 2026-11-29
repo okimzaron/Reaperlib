@@ -35,4 +35,25 @@ inline localization::FieldMap obstacles() {
   return map;
 }
 
+// [Reaper] CONTACT POINTS
+// Where the robot's centre is, and which way it faces, while it is pressed against a field element: your
+// aligner seated on a goal, the robot against a match loader in skills. After pushing into one, a route calls
+//   localization::contact_reset(field_map::GOAL_1);
+// and odometry snaps to that pose, wiping out drift and any counts a bouncing tracking wheel gained or lost.
+// It waits for the bounce to settle first, and refuses if odometry thinks the robot is more than max_jump
+// inches away (wrong contact, or it never got there).
+//
+// Fields: {x, y, heading, fix_x, fix_y, fix_heading, max_jump, max_turn}. Written for red, same frame as above.
+//   fix_x / fix_y: which axes the contact really pins. A V-shaped aligner on a goal pins both; flat against
+//                  a loader on the left wall pins only X (it can still be slid along the wall).
+//   fix_heading:   only if the contact squares the robot up every time.
+//
+// Finding the numbers: seat the robot on the element the way the route will, do a wall reset or check the
+// position by tape measure, then read X / Y / heading off the controller screen. Do it a few times and
+// average.
+// ========================== SETTINGS ==========================
+inline constexpr localization::Contact GOAL_1{0.0, 0.0, 0.0, true, true, false, 6.0, 10.0};    // example: fill in
+inline constexpr localization::Contact LOADER_1{0.0, 0.0, 0.0, true, true, false, 6.0, 10.0};  // example: fill in
+// ======================== END SETTINGS ========================
+
 }  // namespace field_map

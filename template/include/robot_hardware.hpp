@@ -41,6 +41,8 @@ class RobotHardware {
   static constexpr int LIFT_RIGHT_PORT = 0; // 0 disables. The motors face each other, so give this the
                                             // opposite sign of LEFT. R2 must make both count up.
   static constexpr int CLAW_PORT = 0;
+  static constexpr int CLAW_DISTANCE_PORT = 0;  // [Reaper] auto clamp sensor looking into the claw. 0 = no auto clamp
+                                                // (settings: Reaper-Template/auto_clamp_settings.hpp)
   static constexpr int LIFT_ROTATION_PORT = 0; // 0 disables; use an unused smart port.
   // Signed conversion: sensor degrees -> existing MOTOR-equivalent lift degrees.
   static constexpr double LIFT_MOTOR_DEGREES_PER_SENSOR_DEGREE = 1.0;
