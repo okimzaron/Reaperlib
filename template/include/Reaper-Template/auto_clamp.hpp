@@ -10,13 +10,14 @@ namespace auto_clamp::settings {
 
 // ========================== SETTINGS ==========================
 constexpr bool ENABLED = true;        // false = claw buttons work exactly as before
-constexpr bool CLOSE_IS_FORWARD = true;  // true: CLAW_FORWARD closes. false: CLAW_REVERSE closes
+constexpr bool CLOSE_IS_FORWARD = true;  // true: CLAW_FORWARD closes (motor or piston). false: CLAW_REVERSE closes
 
 constexpr double DETECT_MM = 50;      // something closer than this is in the claw
 constexpr unsigned DETECT_MS = 40;    // ... for this long (stops a passing object from triggering it)
 constexpr double CLEAR_MM = 100;      // farther than this = the object has gone
 constexpr unsigned CLEAR_MS = 300;    // ... for this long before it can grab again
 
+// Motor claw only (a piston claw just fires):
 constexpr int CLOSE_POWER = 127;      // 0-127, closing on the object
 constexpr int HOLD_POWER = 15;        // 0-127, grip kept while holding. Higher grips harder but heats the motor
 constexpr unsigned CLOSE_MAX_MS = 600;  // longest it closes at full power before switching to the grip
@@ -45,9 +46,9 @@ enum class State {
   WaitClear,  // driver opened: won't grab again until the object has left the sensor
 };
 
-/// Call once per driver loop with the two claw buttons; returns the power for lift::claw_driver_update().
-/// With the feature off or no sensor it returns exactly what the buttons alone would.
-int driver_power(bool forward_held, bool reverse_held);
+/// Call once per driver loop with the two claw buttons. Drives the motor claw (CLAW_PORT) and / or the
+/// pneumatic claw (CLAW_PISTON_PORT). With no clamp sensor the buttons work the claw directly.
+void driver_update(bool forward_held, bool reverse_held);
 
 /// Turns auto clamping on / off during driver control (AUTO_CLAMP_TOGGLE in robot_controls.hpp).
 /// Turning it off while holding lets go of the grip power; the claw then stays where it is.

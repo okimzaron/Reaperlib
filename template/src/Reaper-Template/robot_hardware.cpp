@@ -32,6 +32,13 @@ static_assert(RobotHardware::CLAW_DISTANCE_PORT == 0 ||
                   RobotHardware::CLAW_DISTANCE_PORT !=
                       (RobotHardware::CLAW_PORT < 0 ? -RobotHardware::CLAW_PORT : RobotHardware::CLAW_PORT),
               "The claw motor and its distance sensor need different ports.");
+static_assert(RobotHardware::CLAW_PISTON_PORT == 0 ||
+                  (RobotHardware::CLAW_PISTON_PORT >= 1 && RobotHardware::CLAW_PISTON_PORT <= 8) ||
+                  (RobotHardware::CLAW_PISTON_PORT >= 'A' && RobotHardware::CLAW_PISTON_PORT <= 'H') ||
+                  (RobotHardware::CLAW_PISTON_PORT >= 'a' && RobotHardware::CLAW_PISTON_PORT <= 'h'),
+              "CLAW_PISTON_PORT must be 0 (none) or a 3-wire port 'A'..'H'.");
+static_assert(RobotHardware::CLAW_PISTON_EXPANDER >= 0 && RobotHardware::CLAW_PISTON_EXPANDER <= 21,
+              "CLAW_PISTON_EXPANDER must be 0 (brain ports) or 1..21.");
 static_assert(RobotHardware::ROLLER_POWER >= 1 && RobotHardware::ROLLER_POWER <= 127,
               "ROLLER_POWER must be 1..127.");
 
@@ -71,6 +78,10 @@ void RobotHardware::configure_devices() {
   if (left_tracker) chassis.odom_tracker_left_set(left_tracker.get());
   if (right_tracker) chassis.odom_tracker_right_set(right_tracker.get());
   roller::initialize({ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT, ROLLER_POWER});
+  if (CLAW_PISTON_PORT != 0)  // [Reaper] reversed = extending opens, so set(true) always means closed
+    claw_piston = CLAW_PISTON_EXPANDER
+                      ? std::make_unique<ez::Piston>(CLAW_PISTON_PORT, CLAW_PISTON_EXPANDER, !CLAW_PISTON_EXTENDED_CLOSES)
+                      : std::make_unique<ez::Piston>(CLAW_PISTON_PORT, !CLAW_PISTON_EXTENDED_CLOSES);
   configured_ = true;
 }
 
@@ -80,7 +91,7 @@ bool RobotHardware::lift_rotation_port_available() {
   if (requested < 1 || requested > 21) return false;
   std::vector<int> used = DRIVE_LEFT_PORTS;
   used.insert(used.end(), DRIVE_RIGHT_PORTS.begin(), DRIVE_RIGHT_PORTS.end());
-  for (int port : {LIFT_LEFT_PORT, LIFT_RIGHT_PORT, CLAW_PORT, CLAW_DISTANCE_PORT, IMU_1_PORT, IMU_2_PORT,
+  for (int port : {LIFT_LEFT_PORT, LIFT_RIGHT_PORT, CLAW_PORT, CLAW_DISTANCE_PORT, CLAW_PISTON_EXPANDER, IMU_1_PORT, IMU_2_PORT,
                   LIFT_IMU_PORT, ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT}) used.push_back(port);
   for (const auto& mount : {DISTANCE_FRONT, DISTANCE_RIGHT, DISTANCE_BACK, DISTANCE_LEFT})
     used.push_back(mount.port);

@@ -184,10 +184,9 @@ void opcontrol() {
 
     lift::driver_update(C::held(C::LIFT_UP), C::held(C::LIFT_DOWN), C::pressed(C::LIFT_RETURN));
 
-    // [Reaper] Claw buttons go through the auto clamp (settings at the top of auto_clamp.hpp); with no clamp sensor they
-    // drive the claw exactly as before.
+    // [Reaper] Claw buttons (motor and / or pneumatic claw) go through the auto clamp (auto_clamp.hpp).
     if (C::pressed(C::AUTO_CLAMP_TOGGLE)) auto_clamp::toggle();
-    lift::claw_driver_update(auto_clamp::driver_power(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE)));
+    auto_clamp::driver_update(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE));
 
     roller::driver_update(C::held(C::ROLLER_TO_COLOR));
 
