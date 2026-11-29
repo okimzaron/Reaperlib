@@ -1,4 +1,4 @@
-// [Reaper] Scythe splash animation. See reaper_splash.hpp.
+// [Reaper] Scythe splash animation.
 
 #include "Reaper-Template/reaper_splash.hpp"
 
@@ -10,7 +10,6 @@
 
 #include "liblvgl/lvgl.h"
 #include "pros/rtos.hpp"
-#include "Reaper-Template/reaper_splash_assets.hpp"
 
 namespace {
 namespace A = reaper_splash_assets;

@@ -1,4 +1,4 @@
-// [Reaper] Colour roller task. See roller.hpp for what it does and how to use it.
+// [Reaper] Colour roller task.
 
 #include "Reaper-Template/roller.hpp"
 
@@ -8,7 +8,6 @@
 #include <cstdlib>
 
 #include "Reaper-Template/lock.hpp"
-#include "Reaper-Template/roller_settings.hpp"
 #include "pros/device.h"
 #include "pros/misc.hpp"
 #include "pros/motors.h"

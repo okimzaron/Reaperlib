@@ -1,13 +1,13 @@
-// RW-Template, Copyright (c) 2025 Richard Wang. MIT; see licenses/RW-Template.txt.
-// Monte Carlo localization (a particle filter) for the robot's X/Y position.
-// Heading comes from the IMU; the distance sensors correct X/Y against the field walls.
-// Pure math with no VEX calls, so it can be tested on a computer.
-// In Reaper, the robot side (thread, sensors, settings) is localization::Engine in
-// localization_core.hpp and the task in localization.cpp (RW-Template had it in runMcl()).
+// ====================================================================================================
+// From RW-Template by Richard Wang (Copyright (c) 2025), MIT licence: see licenses/RW-Template.txt
+// and CREDITS.md. RW-Template's particle filter (Monte Carlo localization), used by Reaper's
+// localization.
+// Reaper's own changes in this file are tagged [Reaper].
+// ====================================================================================================
 #include <math.h>
 #include <stdint.h>
-#include "Reaper-Template/rw/utils.hpp"
-#include "Reaper-Template/rw/mcl.hpp"
+#include "Reaper-Template/rw_utils.hpp"
+#include "Reaper-Template/rw_mcl.hpp"
 namespace reaper_rw {
 
 // ============================================================================

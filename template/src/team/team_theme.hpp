@@ -2,15 +2,7 @@
 #include <cstdint>
 #include "liblvgl/lvgl.h"
 
-// [Reaper] TEAM BRANDING FOR THE BRAIN DASHBOARD -- everything team-specific lives in this folder (src/team/).
-//
-// This folder ships filled in for 4588G Gambit, as a worked example: this file plus gambit_logo.cpp.
-// To make it yours, replace the name, colors and logo below. Edit the SETTINGS section, then rebuild/upload.
-// Nothing outside src/team/ needs changing.
-// The startup splash is Reaper's and stays as it is; everything after it (Home, Routes, Motors, Sensors)
-// uses the name, logo and colors below. Step-by-step guide: https://reaperlib.online/docs/#brain-screen.
-//
-// Colors are 0xRRGGBB hex, the same codes any online color picker gives you (drop the '#').
+// [Reaper] Team branding for the brain dashboard. Guide: https://reaperlib.online/docs/#brain-screen
 
 // The logo image. It is declared extern "C" because the LVGL image converter produces a C (.c) file.
 // To use your own logo, change gambit_logo here and in LOGO below to your image's name.

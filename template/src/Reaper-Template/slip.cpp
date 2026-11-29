@@ -1,4 +1,4 @@
-// [Reaper] Slip detection task. See slip.hpp.
+// [Reaper] Slip detection task.
 
 #include "Reaper-Template/slip.hpp"
 
@@ -8,7 +8,6 @@
 
 #include "main.h"
 #include "Reaper-Template/lock.hpp"
-#include "Reaper-Template/slip_settings.hpp"
 
 namespace slip {
 namespace {

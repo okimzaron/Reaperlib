@@ -1,10 +1,9 @@
-// [Reaper] Auto clamp. See auto_clamp.hpp.
+// [Reaper] Auto clamp.
 
 #include "Reaper-Template/auto_clamp.hpp"
-#include "Reaper-Template/auto_clamp_settings.hpp"
 #include "Reaper-Template/controller_ui.hpp"
 #include "robot_controls.hpp"
-#include "subsystems.hpp"
+#include "robot_hardware.hpp"
 #include "pros/distance.h"
 #include <atomic>
 #include <cstdio>

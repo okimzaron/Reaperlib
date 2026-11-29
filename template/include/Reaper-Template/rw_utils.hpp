@@ -1,4 +1,8 @@
-// Adapted from RW-Template, Copyright (c) 2025 Richard Wang. MIT; see licenses/RW-Template.txt.
+// ====================================================================================================
+// From RW-Template by Richard Wang (Copyright (c) 2025), MIT licence: see licenses/RW-Template.txt
+// and CREDITS.md. RW-Template's math helpers (distance resets, beam-to-wall, angles), used by Reaper's localization and start check.
+// Reaper's own changes in this file are tagged [Reaper].
+// ====================================================================================================
 #pragma once
 #include <vector>
 #include <string>

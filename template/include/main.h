@@ -37,9 +37,8 @@
 #include "Reaper-Template/localization.hpp"
 #include "Reaper-Template/roller.hpp"
 #include "Reaper-Template/vmp.hpp"
-#include "Reaper-Template/vmp_settings.hpp"
 
-#include "Reaper-Template/subsystems.hpp"
+#include "robot_hardware.hpp"
 #include "robot_controls.hpp"
 #include "Reaper-Template/lift.hpp"
 #include "Reaper-Template/motor_monitor.hpp"

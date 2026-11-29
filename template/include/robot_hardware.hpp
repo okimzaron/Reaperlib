@@ -42,7 +42,7 @@ class RobotHardware {
                                             // opposite sign of LEFT. R2 must make both count up.
   static constexpr int CLAW_PORT = 0;
   static constexpr int CLAW_DISTANCE_PORT = 0;  // [Reaper] auto clamp sensor looking into the claw. 0 = no auto clamp
-                                                // (settings: Reaper-Template/auto_clamp_settings.hpp)
+                                                // (settings: top of Reaper-Template/auto_clamp.hpp)
   static constexpr int LIFT_ROTATION_PORT = 0; // 0 disables; use an unused smart port.
   // Signed conversion: sensor degrees -> existing MOTOR-equivalent lift degrees.
   static constexpr double LIFT_MOTOR_DEGREES_PER_SENSOR_DEGREE = 1.0;
@@ -79,7 +79,7 @@ class RobotHardware {
 
   // Colour roller: its own motor and optical sensor, independent of the intake and every other mechanism.
   // Port 0 disables that device. The optical sensor alone (motor 0) still reports colours for testing.
-  // Colour thresholds live in Reaper-Template/roller_settings.hpp.
+  // Colour thresholds: SETTINGS at the top of Reaper-Template/roller.hpp.
   static constexpr int ROLLER_MOTOR_PORT = 0;    // Signed: negative reverses.
   static constexpr int ROLLER_OPTICAL_PORT = 0;  // Optical sensor that faces the roller.
   static constexpr int ROLLER_POWER = 80;        // 1..127, speed while seeking a colour.
@@ -109,3 +109,10 @@ class RobotHardware {
 };
 
 extern RobotHardware robot;
+
+// [Reaper] Short names for the robot's parts. Compatibility aliases: existing routes and controls use the same owned objects.
+// Change ports/configuration only in robot_hardware.hpp, not here.
+inline ez::Drive& chassis = robot.chassis;
+inline pros::Motor& LiftL = robot.lift_left;
+inline pros::Motor& LiftR = robot.lift_right;
+inline pros::Motor& claw = robot.claw;

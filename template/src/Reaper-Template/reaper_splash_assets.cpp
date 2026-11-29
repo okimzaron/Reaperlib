@@ -1,4 +1,4 @@
-#include "Reaper-Template/reaper_splash_assets.hpp"
+#include "Reaper-Template/reaper_splash.hpp"
 
 // [Reaper] Image data for the scythe splash. Generated from the splash art, so don't edit it by hand.
 

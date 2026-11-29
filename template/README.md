@@ -76,8 +76,9 @@ For drive motions and tuning, EZ-Template's own docs apply directly:
 include/robot_hardware.hpp      <- your ports and sensor positions
 include/robot_controls.hpp      <- your controller buttons and drive style
 include/field_map.hpp           <- field elements that block distance sensors (per game)
-include/Reaper-Template/        <- template headers (the *_settings.hpp files are yours to edit:
-                                   lift_, roller_, vmp_, field_ and slip_settings.hpp)
+include/Reaper-Template/        <- template headers, one file per feature. Each Reaper feature file opens with
+                                   a SETTINGS section that is yours to edit (lift, roller, auto_clamp, vmp,
+                                   slip, start_check, alliance), then WHAT YOU CALL, then HOW IT WORKS
 src/main.cpp                    <- initialize, autonomous, opcontrol
 src/autons.cpp                  <- PID constants and motion defaults
 src/routes/                     <- your match and skills routes

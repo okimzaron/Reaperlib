@@ -1,7 +1,10 @@
-// RW-Template, Copyright (c) 2025 Richard Wang. MIT; see licenses/RW-Template.txt.
-// Pure math helpers. No VEX calls here, so this file can also be compiled and tested on a computer.
+// ====================================================================================================
+// From RW-Template by Richard Wang (Copyright (c) 2025), MIT licence: see licenses/RW-Template.txt
+// and CREDITS.md. RW-Template's math helpers (distance resets, beam-to-wall, angles), used by Reaper's localization and start check.
+// Reaper's own changes in this file are tagged [Reaper].
+// ====================================================================================================
 #include <math.h>
-#include "Reaper-Template/rw/utils.hpp"
+#include "Reaper-Template/rw_utils.hpp"
 namespace reaper_rw {
 
 double degToRad(double deg) {

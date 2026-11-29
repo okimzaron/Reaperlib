@@ -1,5 +1,4 @@
-// [Reaper] Feedforward and battery compensation for autonomous PID motions. See drive_feedforward_set() and
-// drive_battery_compensation_set() in drive.hpp, and feedforward.hpp for measuring the numbers.
+// [Reaper] Feedforward and battery compensation for autonomous PID motions.
 
 #include <cmath>
 
