@@ -175,6 +175,22 @@ bool finishCorrection(double total_likelihood, double total_weight) {
 }
 
 /*
+ * mclSpread  [Reaper]
+ * Widens the particle cloud after something made odometry unreliable (a detected wheel slip), so the next
+ * distance readings pull the estimate harder than odometry does.
+ * - sigma_in: How much spread to add (standard deviation, in inches).
+ */
+void mclSpread(double sigma_in) {
+  if (!(sigma_in > 0)) {
+    return;
+  }
+  for (int i = 0; i < particle_count; i++) {
+    particle_x[i] += randomGaussian(sigma_in);
+    particle_y[i] += randomGaussian(sigma_in);
+  }
+}
+
+/*
  * mclCorrect
  * Weighs every particle by how well it explains the distance readings, then resamples.
  * Readings should already be checked (sensor saw something, in range, hits a wall

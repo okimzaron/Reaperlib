@@ -9,6 +9,7 @@ pros::motor_brake_mode_e_t test_auton_previous_brake = MOTOR_BRAKE_COAST;
 bool test_auton_is_running() { return test_auton_task != nullptr && !test_auton_done.load(); }
 
 void test_auton_release_robot() {
+  autotune::cancel();  // [Reaper] puts the old PID constants back if a tune was cut short; does nothing otherwise
   lift::hold_current();
   roller::stop();
   ez::as::auton_selector.selection_lock(false);
@@ -21,7 +22,7 @@ void test_auton_release_robot() {
 void test_auton_task_fn(void*) {
   autonomous();
   test_auton_done.store(true);
-  while (true) pros::delay(1000);  // 
+  while (true) pros::delay(1000);  // never return: test_auton_end() deletes this task
 }
 
 // Deletes the auton task (finished or not) and releases the robot. Safe to call at any time.
@@ -123,6 +124,10 @@ void initialize() {
 
   if (!localization::start(chassis, RobotHardware::localization_config()))
     printf("[Reaper] Localization configuration rejected.\n");
+  if (!start_check::start(RobotHardware::localization_config()))  // [Reaper] start-position check
+    printf("[Reaper] Start-position check could not start.\n");
+  if (!slip::start(chassis))  // [Reaper] slip detection (slip_settings.hpp)
+    printf("[Slip] Off: needs a tracking wheel or chassis.drive_width_set() to compare against.\n");
 
   reaper_splash::finish();  // non-blocking; never starts an additional animation
 
@@ -143,7 +148,7 @@ void autonomous() {
   chassis.pid_targets_reset();                // Resets PID targets to 0
   chassis.drive_imu_reset();                  // Reset gyro position to 0
   chassis.drive_sensor_reset();               // Reset drive sensors to 0
-  chassis.odom_xyt_set(0_in, 0_in, 0_deg);    // Routes should set their real field position (see https://reaperlib.online/docs/#autons)
+  start_check::apply_at_auton_start();        // [Reaper] odom = the route's start pose (corrected if slightly off), else 0,0,0
   chassis.drive_brake_set(MOTOR_BRAKE_HOLD);  // Set motors to hold. This helps autonomous consistency
 
   lift::enable();
@@ -179,9 +184,10 @@ void opcontrol() {
 
     lift::driver_update(C::held(C::LIFT_UP), C::held(C::LIFT_DOWN), C::pressed(C::LIFT_RETURN));
 
-    lift::claw_driver_update(C::held(C::CLAW_REVERSE)   ? -C::CLAW_REVERSE_POWER
-                             : C::held(C::CLAW_FORWARD) ? C::CLAW_FORWARD_POWER
-                                                        : 0);
+    // [Reaper] Claw buttons go through the auto clamp (auto_clamp_settings.hpp); with no clamp sensor they
+    // drive the claw exactly as before.
+    if (C::pressed(C::AUTO_CLAMP_TOGGLE)) auto_clamp::toggle();
+    lift::claw_driver_update(auto_clamp::driver_power(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE)));
 
     roller::driver_update(C::held(C::ROLLER_TO_COLOR));
 

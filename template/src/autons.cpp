@@ -10,6 +10,11 @@ void default_constants() {
   chassis.pid_odom_angular_constants_set(0.0, 0.0, 0.0);
   chassis.pid_odom_boomerang_constants_set(0.0, 0.0, 0.0);
 
+  // [Reaper] Feedforward: kS for drives, kS for turns/swings. 0, 0 = off. Measure with feedforward::measure().
+  // Battery compensation: only turn on if feedforward::measure() shows kV rising on a tired battery.
+  chassis.drive_feedforward_set(0.0, 0.0);
+  chassis.drive_battery_compensation_set(false);
+
   // Exit conditions
   chassis.pid_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
   chassis.pid_swing_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);

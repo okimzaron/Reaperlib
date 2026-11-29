@@ -10,6 +10,14 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #include <string>
 
 namespace ez {
+// [Reaper] Where a route starts on the field: inches from the field centre (+X right, +Y forward) and the
+// heading in degrees clockwise from +Y, written for red (see alliance.hpp). With a start pose, autonomous()
+// puts odometry there before the route runs, and the start-position check (field_settings.hpp) shows how
+// to place the robot on it.
+struct StartPose {
+  double x = 0, y = 0, theta = 0;
+};
+
 class Auton {
  public:
   Auton();
@@ -22,8 +30,13 @@ class Auton {
   // Preferred constructor for the Reaper touch selector.
   Auton(std::string name, std::string description, std::function<void()> callback);
 
+  // [Reaper] Same, with a start pose: {"Match 01", "Left side", {-36, -60, 0}, [] { ... }}
+  Auton(std::string name, std::string description, StartPose start, std::function<void()> callback);
+
   std::string Name;
   std::string Description;
   std::function<void()> auton_call;
+  bool has_start = false;  // [Reaper]
+  StartPose start;         // [Reaper] only used when has_start
 };
 }  // namespace ez

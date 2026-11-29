@@ -122,7 +122,7 @@ void Drive::drive_pid_task() {
   }
 
   // Set motors
-  if (drive_toggle) private_drive_set(l_out, r_out);
+  if (drive_toggle) auton_drive_set(l_out, r_out);
 }
 
 // Turn PID task
@@ -155,7 +155,7 @@ void Drive::turn_pid_task() {
   }
 
   // Set motors
-  if (drive_toggle) private_drive_set(gyro_out, -gyro_out);
+  if (drive_toggle) auton_drive_set(gyro_out, -gyro_out);
 }
 
 // Swing PID task
@@ -185,10 +185,10 @@ void Drive::swing_pid_task() {
     // Check if left or right swing, then set motors accordingly
     if (current_swing == LEFT_SWING) {
       opposite_output = swing_opposite_speed == 0 ? rightPID.output : (swing_opposite_speed * scale);
-      private_drive_set(swing_out, opposite_output);
+      auton_drive_set(swing_out, opposite_output, true, swing_opposite_speed != 0);
     } else if (current_swing == RIGHT_SWING) {
       opposite_output = swing_opposite_speed == 0 ? leftPID.output : -(swing_opposite_speed * scale);
-      private_drive_set(opposite_output, -swing_out);
+      auton_drive_set(opposite_output, -swing_out, swing_opposite_speed != 0, true);
     }
   }
 }
@@ -297,7 +297,7 @@ void Drive::ptp_task() {
   // %.2f\n", odom_x_get(), odom_y_get(), odom_theta_get(), xyPID.error, current_a_odomPID.error, ptf.x, ptf.y, xy_out, a_out, l_out, r_out, new_current_fake);
 
   // Set motors
-  if (drive_toggle) private_drive_set(l_out, r_out);
+  if (drive_toggle) auton_drive_set(l_out, r_out);
 
   // This is for wait_until
   leftPID.compute(drive_sensor_left());

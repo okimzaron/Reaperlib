@@ -39,6 +39,70 @@
   style, joystick-curve and PID-tuner button in one place. Two driver actions on the
   same button fail the build; curve-button overlaps are printed at startup.
 
+**Auto-tuner** (new, not yet tested on a robot)
+- `autotune::drive()`, `heading()`, `turn()` and `swing()` in `autotune.hpp`. Put one in an
+  empty route and run it with **Down + B**. Raises kP until the robot overshoots, finds the
+  smallest kD that stops it, then pushes kP while the score keeps improving.
+- Each run is graphed on the brain against its target; the controller shows the run, kP and
+  kD. The result is applied live and printed as a line to paste into `default_constants()`.
+- Refuses to run with a field controller connected. Cancelling with **Down + B** puts the
+  old constants back.
+- Search from LightLib, score and "good enough" stop from RW-Template (see CREDITS.md).
+- `controller_ui::override_set()` / `override_clear()` to show other text on the controller.
+
+**Auto clamp** (new, not yet tested on a robot)
+- A distance sensor looking into the claw (`CLAW_DISTANCE_PORT` in `robot_hardware.hpp`). When a pin / cup
+  sits in front of it, the claw closes by itself until it stalls on it, then keeps a light grip
+  (`HOLD_POWER`) until you press open. One rumble when it grabs.
+- After opening it won't grab again until the object has left the sensor, so dropping something doesn't
+  re-grab it. Closing by hand on an object also turns into a hold when you let go.
+- Driver control only. Settings in `auto_clamp_settings.hpp`; live reading on the Motors page
+  ("Claw 38mm [ready]"). Optional on/off button `AUTO_CLAMP_TOGGLE` in `robot_controls.hpp`. With no sensor
+  the claw buttons work exactly as before.
+
+**Start-position check** (new, not yet tested on a robot)
+- Routes can carry a start pose: `{"Match 01", "Left side", {-36, -60, 0}, [] { ... }}`
+  (field inches from the centre, heading clockwise from +Y, written for red).
+- Before the match the distance sensors measure where the robot sits. The Home page and the
+  controller say which way to move it ("R 1.2  B 0.4 in") until it shows placed, with one
+  rumble when it gets there.
+- `autonomous()` puts odometry on the start pose, or on the measured pose when the robot is a
+  little off (2 in / 3 deg by default), so a slightly-off placement doesn't cost points.
+- Heading is only measured when the sensors are spread along a wall; otherwise it shows
+  "heading: n/a" and a physical aligner covers it. Settings in `field_settings.hpp`.
+
+**Alliance**
+- The RED/BLUE button is the one alliance setting: roller colour plus route flipping.
+- `FIELD_SYMMETRY` in `field_settings.hpp` (this game: `ROTATE_180`, so routes run unchanged).
+  For mirrored fields, `alliance::x()`, `heading()` and `swing()` flip numbers when blue is
+  picked, and start poses flip automatically.
+
+**Slip detection** (new, not yet tested on a robot)
+- Compares the drive motors with a parallel tracking wheel (wheel spin, being shoved), and the
+  wheel-measured turn with the IMU (needs `chassis.drive_width_set()`).
+- Prints each slip during a route; localization trusts odometry less until a reading
+  confirms the position. `slip::slipping()`, `slip::last()`, `slip::count()`.
+- Settings in `slip_settings.hpp`. Off by itself with no tracking wheel and no drive width.
+
+**Localization**
+- `localization::confident()` and `localization::lost()`, so routes can wall-reset only when
+  they need to.
+- `localization::contact_reset(field_map::GOAL_1)` (new, not yet tested on a robot): with the
+  aligner on a goal or the robot against a match loader, waits for the bounce to settle, then
+  snaps odometry to that contact's known pose. Wipes out drift and counts a sprung tracking
+  wheel gained or lost on impact. Pick which axes (and optionally heading) each contact pins.
+  Contacts go in `include/field_map.hpp`; no distance sensors needed.
+
+**Feedforward** (new, not yet tested on a robot)
+- `chassis.drive_feedforward_set(ks_drive, ks_turn)`: adds the power it takes to get moving to
+  autonomous PID motions. Never above the motion's speed, never in driver control. Off (0, 0)
+  by default.
+- `chassis.drive_battery_compensation_set(true)`: only raises output when the battery is below
+  12 V, so a fresh battery drives exactly as before. Off by default.
+- `feedforward::measure()` finds kS (drive and turn) and kV on the robot and prints the line to
+  paste. Run it on a full and a tired battery to see whether compensation is needed.
+- `controller_ui::rumble()` for rumbling from any task without clashing with the screen.
+
 **VMP**
 - Brain **Sensors** page (S): per-IMU state, shake, rotation jitter, windowed peak,
   hit count and tilt, plus a Zero tilt button.

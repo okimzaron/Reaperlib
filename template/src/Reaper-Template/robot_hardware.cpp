@@ -26,6 +26,12 @@ static_assert(RobotHardware::ROLLER_OPTICAL_PORT == 0 ||
                                                              ? -RobotHardware::ROLLER_MOTOR_PORT
                                                              : RobotHardware::ROLLER_MOTOR_PORT),
               "The roller motor and its optical sensor need different ports.");
+static_assert(RobotHardware::CLAW_DISTANCE_PORT >= 0 && RobotHardware::CLAW_DISTANCE_PORT <= 21,
+              "CLAW_DISTANCE_PORT must be 0 (no auto clamp) or 1..21.");
+static_assert(RobotHardware::CLAW_DISTANCE_PORT == 0 ||
+                  RobotHardware::CLAW_DISTANCE_PORT !=
+                      (RobotHardware::CLAW_PORT < 0 ? -RobotHardware::CLAW_PORT : RobotHardware::CLAW_PORT),
+              "The claw motor and its distance sensor need different ports.");
 static_assert(RobotHardware::ROLLER_POWER >= 1 && RobotHardware::ROLLER_POWER <= 127,
               "ROLLER_POWER must be 1..127.");
 
@@ -74,8 +80,8 @@ bool RobotHardware::lift_rotation_port_available() {
   if (requested < 1 || requested > 21) return false;
   std::vector<int> used = DRIVE_LEFT_PORTS;
   used.insert(used.end(), DRIVE_RIGHT_PORTS.begin(), DRIVE_RIGHT_PORTS.end());
-  for (int port : {LIFT_LEFT_PORT, LIFT_RIGHT_PORT, CLAW_PORT, IMU_1_PORT, IMU_2_PORT, LIFT_IMU_PORT,
-                  ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT}) used.push_back(port);
+  for (int port : {LIFT_LEFT_PORT, LIFT_RIGHT_PORT, CLAW_PORT, CLAW_DISTANCE_PORT, IMU_1_PORT, IMU_2_PORT,
+                  LIFT_IMU_PORT, ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT}) used.push_back(port);
   for (const auto& mount : {DISTANCE_FRONT, DISTANCE_RIGHT, DISTANCE_BACK, DISTANCE_LEFT})
     used.push_back(mount.port);
   for (const auto& tracker : {LEFT_TRACKER, RIGHT_TRACKER})

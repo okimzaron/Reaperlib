@@ -23,6 +23,19 @@ struct Segment {  // a straight barrier, the long edge of a goal...
   double x1, y1, x2, y2;
 };
 
+// [Reaper] A pose the robot is known to be at while pressed against a field element: your aligner seated on
+// a goal, the robot against a match loader. localization::contact_reset() snaps odometry to it. Written for
+// red (see alliance.hpp), in the same frame as obstacles: inches from the field centre, heading clockwise
+// from +Y. Only the parts marked fix_* are reset: a flat face pins one axis, a V or cup pins both, and only
+// an aligner that squares the robot up should fix the heading.
+struct Contact {
+  double x = 0, y = 0, theta = 0;
+  bool fix_x = true, fix_y = true, fix_theta = false;
+  // Refuse the reset if odometry thinks the robot is further than this from the contact (wrong contact, or
+  // the robot never got there). Inches, and degrees for the heading.
+  double max_jump = 6.0, max_turn = 10.0;
+};
+
 struct FieldMap {
   std::vector<Circle> circles;
   std::vector<Segment> segments;
