@@ -76,6 +76,7 @@
         <a href="#autons" data-keywords="routes match_routes skills_routes register selector auton sd card odom_xyt_set">Writing autons</a>
         <a href="#motions" data-keywords="drive turn swing point odom pid_wait chain quick until velocity estimate">Motions</a>
         <a href="#auton-mechanisms" data-keywords="lift claw move_to wait_until_settled sequence auton">Mechanisms in a route</a>
+        <a href="#example-auton" data-keywords="example auton route showcase sample odom swing lift claw sequence pure pursuit boomerang">Example auton</a>
         <a href="#start-check" data-keywords="start position pose placement check move guidance placed rumble start_check auto correct">Start position check</a>
         <a href="#alliance" data-keywords="alliance red blue flip mirror rotate symmetry field_symmetry swing heading">Alliance &amp; field flip</a>
         <a href="#tuning" data-keywords="pid tune p i d overshoot oscillate exit conditions pid constants exit conditions slew default_constants kp kd stuck detection">Tuning</a>
@@ -249,6 +250,52 @@ L:420.0 mdeg         &lt;- lift position in motor degrees</code></pre>
 <h3 id="before-route">What runs before your route</h3>
 <p>Every time <code>autonomous()</code> starts (on a field or with Down + B), Reaper resets PID targets, the IMU and the drive sensors, sets the position to the route's start pose (or <code>(0, 0)</code> facing <code>0°</code> if it has none, see <a class="ez-link" href="#start-check">Start position check</a>), sets the drive brake to HOLD, enables the lift and stops the roller. To set the position by hand instead, put this at the top of the route:</p>
 <pre data-copy><code>chassis.<span class="tok-fn">odom_xyt_set</span>(<span class="tok-num">-48_in</span>, <span class="tok-num">-60_in</span>, <span class="tok-num">90_deg</span>);</code></pre>
+      </section>
+
+      <section class="doc-section" id="example-auton" data-title="Example auton">
+        <h2>Example auton</h2>
+<p>A full route that shows the pieces working together: a start pose, odometry moves (to a point, to a point with a heading, and a curved path), a swing, and the lift and claw running in the background while the robot drives. The numbers are examples: use your own field positions and measured lift heights.</p>
+<pre data-copy><code>ez::Auton <span class="tok-fn">match_01</span>() {
+  <span class="tok-kw">return</span> {<span class="tok-str">"Showcase"</span>, <span class="tok-str">"Odom path, swing, lift and claw"</span>, {-<span class="tok-num">36</span>, -<span class="tok-num">60</span>, <span class="tok-num">0</span>}, [] {
+    <span class="tok-kw">using</span> lift::StepType;
+
+    <span class="tok-com">// 1. Grab the preload and lift it clear while the robot leaves the start.</span>
+    lift::<span class="tok-fn">start_sequence</span>({
+        {StepType::Claw, <span class="tok-num">127</span>, <span class="tok-num">300</span>, <span class="tok-num">500</span>},  <span class="tok-com">// close the claw: full power for 300 ms</span>
+        {StepType::Lift, <span class="tok-num">400</span>, <span class="tok-num">0</span>, <span class="tok-num">3000</span>},   <span class="tok-com">// carry height (motor degrees, measured)</span>
+    });
+    <span class="tok-com">// Pneumatic claw instead? robot.claw_piston-&gt;set(true);</span>
+
+    <span class="tok-com">// 2. Odometry: drive to a point, then to a point AND a heading (boomerang).</span>
+    chassis.<span class="tok-fn">pid_odom_set</span>({{-<span class="tok-num">36_in</span>, -<span class="tok-num">36_in</span>}, ez::fwd, <span class="tok-num">110</span>});
+    chassis.<span class="tok-fn">pid_wait_quick_chain</span>();
+    chassis.<span class="tok-fn">pid_odom_set</span>({{-<span class="tok-num">48_in</span>, -<span class="tok-num">14_in</span>, <span class="tok-num">315_deg</span>}, ez::fwd, <span class="tok-num">100</span>});
+    lift::<span class="tok-fn">move_to</span>(<span class="tok-num">780.0</span>);  <span class="tok-com">// raise to scoring height on the way</span>
+    chassis.<span class="tok-fn">pid_wait</span>();
+
+    <span class="tok-com">// 3. Swing onto the goal, then make sure the lift is up.</span>
+    chassis.<span class="tok-fn">pid_swing_set</span>(ez::RIGHT_SWING, <span class="tok-num">270_deg</span>, <span class="tok-num">90</span>, <span class="tok-num">20</span>);
+    chassis.<span class="tok-fn">pid_wait</span>();
+    <span class="tok-kw">if</span> (!lift::<span class="tok-fn">wait_until_settled</span>(<span class="tok-num">2000</span>)) <span class="tok-kw">return</span>;
+
+    <span class="tok-com">// 4. Score: open the claw, then bring the lift down in the background.</span>
+    lift::<span class="tok-fn">start_sequence</span>({
+        {StepType::Claw, -<span class="tok-num">80</span>, <span class="tok-num">250</span>, <span class="tok-num">500</span>},  <span class="tok-com">// open</span>
+        {StepType::Lift, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">3000</span>},     <span class="tok-com">// back down</span>
+    });
+    <span class="tok-com">// Pneumatic claw instead? robot.claw_piston-&gt;set(false);</span>
+
+    <span class="tok-com">// 5. Back away along a curved path (pure pursuit) while the lift lowers.</span>
+    chassis.<span class="tok-fn">pid_odom_set</span>({{{-<span class="tok-num">36_in</span>, -<span class="tok-num">24_in</span>}, ez::rev, <span class="tok-num">110</span>},
+                          {{-<span class="tok-num">24_in</span>, -<span class="tok-num">48_in</span>}, ez::rev, <span class="tok-num">110</span>}},
+                         <span class="tok-kw">true</span>);
+    chassis.<span class="tok-fn">pid_wait</span>();
+    lift::<span class="tok-fn">wait_sequence</span>(<span class="tok-num">4000</span>);
+  }};
+}</code></pre>
+<h3 id="example-walkthrough">What each part does</h3>
+<ol class="steps"><li><strong>Start pose</strong><p><code>{-36, -60, 0}</code> tells Reaper where the route starts, so odometry begins there and the <a class="ez-link" href="#start-check">start position check</a> can guide placement.</p></li><li><strong>Grab and carry</strong><p>A <a class="ez-link" href="#sequences">sequence</a> closes the claw on the preload and lifts it to carry height. It runs in the background, so the robot is already driving.</p></li><li><strong>Odometry</strong><p><code>pid_odom_set</code> drives to a point, then to a point and a heading (boomerang). <code>pid_wait_quick_chain()</code> flows from one into the next without stopping. <code>lift::move_to()</code> raises the lift on the way.</p></li><li><strong>Swing</strong><p><code>pid_swing_set</code> pivots onto the goal. The last number keeps the other side turning slowly for a wider arc. <code>wait_until_settled</code> makes sure the lift is up before scoring.</p></li><li><strong>Score and leave</strong><p>A second sequence opens the claw and lowers the lift, while a pure pursuit path (a list of points, <code>true</code> to smooth it) backs the robot away. <code>wait_sequence</code> lets the lift finish before the route ends.</p></li></ol>
+<div class="callout"><b>Pneumatic claw</b><p>With a pneumatic claw, replace the claw steps with <code>robot.claw_piston-&gt;set(true)</code> to close and <code>set(false)</code> to open, as the comments show. Keep the lift steps in the sequence.</p></div>
       </section>
 
       <section class="doc-section" id="start-check" data-title="Start position check">
