@@ -108,7 +108,14 @@ int power_for(bool forward_held, bool reverse_held) {
 }
 }  // namespace
 
-void driver_update(bool forward_held, bool reverse_held) {
+void driver_update(bool forward_held, bool reverse_held, bool toggle_pressed) {
+  // The piston toggle is one loop of the open or the close button, picked from where the claw is now.
+  if (toggle_pressed && robot.claw_piston) {
+    const bool open = robot.claw_piston->get();  // closed now -> open it
+    const bool forward = S::CLOSE_IS_FORWARD ? !open : open;
+    forward_held = forward_held || forward;
+    reverse_held = reverse_held || !forward;
+  }
   const int power = power_for(forward_held, reverse_held);
   if (RobotHardware::CLAW_PORT != 0) lift::claw_driver_update(power);
   // A piston keeps its last state: + (towards close) closes, - opens, 0 leaves it where it is.

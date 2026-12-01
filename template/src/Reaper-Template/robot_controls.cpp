@@ -66,7 +66,7 @@ namespace {
 // Names of the driver actions in DRIVER_ACTIONS order, for the overlap report.
 constexpr const char* DRIVER_ACTION_NAMES[] = {"LIFT_UP",      "LIFT_DOWN",       "LIFT_RETURN",  "CLAW_FORWARD",
                                                "CLAW_REVERSE", "ROLLER_TO_COLOR", "TEST_AUTON_1", "TEST_AUTON_2",
-                                               "AUTO_CLAMP_TOGGLE"};
+                                               "AUTO_CLAMP_TOGGLE", "CLAW_TOGGLE"};
 static_assert(sizeof(DRIVER_ACTION_NAMES) / sizeof(DRIVER_ACTION_NAMES[0]) ==
                   sizeof(RobotControls::DRIVER_ACTIONS) / sizeof(RobotControls::DRIVER_ACTIONS[0]),
               "Keep DRIVER_ACTION_NAMES in step with RobotControls::DRIVER_ACTIONS.");

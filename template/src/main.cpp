@@ -186,7 +186,7 @@ void opcontrol() {
 
     // [Reaper] Claw buttons (motor and / or pneumatic claw) go through the auto clamp (auto_clamp.hpp).
     if (C::pressed(C::AUTO_CLAMP_TOGGLE)) auto_clamp::toggle();
-    auto_clamp::driver_update(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE));
+    auto_clamp::driver_update(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE), C::pressed(C::CLAW_TOGGLE));
 
     roller::driver_update(C::held(C::ROLLER_TO_COLOR));
 
