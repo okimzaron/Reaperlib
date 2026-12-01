@@ -86,7 +86,7 @@
       <div class="nav-group">
         <h4>Mechanisms</h4>
         <a href="#lift" data-keywords="lift pid tune kp kd ki kg lift calibrate max_height presets gravity gain scheduling faults rotation sensor lift.hpp lift_settings">Lift</a>
-        <a href="#pistons" data-keywords="claw piston pneumatics solenoid piston group button_toggle pneumatic claw claw_piston">Claw &amp; pistons</a>
+        <a href="#pistons" data-keywords="claw piston pneumatics solenoid piston group button_toggle pneumatic claw claw_piston claw_toggle toggle">Claw &amp; pistons</a>
         <a href="#sequences" data-keywords="sequence steps lift claw pneumatic wait background">Sequences</a>
         <a href="#roller" data-keywords="roller optical color alliance red blue yellow hue seek maintain">Roller</a>
         <a href="#auto-clamp" data-keywords="auto clamp claw distance sensor grab hold pin cup automatic">Auto clamp</a>
@@ -191,7 +191,7 @@ LEFT_TRACKER{  <span class="tok-kw">true</span>, hardware::TrackerType::Rotation
 <span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button ROLLER_TO_COLOR = btn::A;</code></pre>
 <ul class="bullets"><li>Button names: <code>btn::L1 L2 R1 R2 UP DOWN LEFT RIGHT X B Y A</code>, or <code>btn::NONE</code> to leave an action unbound.</li><li><strong>The build fails if two driver actions share a button</strong>, with the message <code>two driver actions are mapped to the same button</code>.</li><li>Claw powers are set there too.</li></ul>
 <h3 id="button-map">Button map</h3>
-<table class="api-table"><thead><tr><th>Input</th><th>Action</th></tr></thead><tbody><tr><td>Left stick (up/down)</td><td>Drive forward / back (split arcade)</td></tr><tr><td>Right stick (left/right)</td><td>Turn</td></tr><tr><td><strong>R2</strong> (hold)</td><td>Lift up. Releasing holds the height.</td></tr><tr><td><strong>L2</strong> (hold)</td><td>Lift down. Releasing holds the height.</td></tr><tr><td><strong>Left</strong> (press)</td><td>Lift returns to its start (bottom) position</td></tr><tr><td><strong>R1</strong> (hold)</td><td>Claw forward (pneumatic claw: press to close)</td></tr><tr><td><strong>L1</strong> (hold)</td><td>Claw reverse (pneumatic claw: press to open)</td></tr><tr><td><code>AUTO_CLAMP_TOGGLE</code></td><td>Auto clamp on / off during a match. Unbound by default (the clamp is always on when it has a sensor).</td></tr><tr><td><strong>A</strong> (hold)</td><td>Roller turns to the alliance color and holds it; release stops it</td></tr><tr><td><strong>Down + B</strong></td><td>Run / cancel the selected auton (only with no field controller connected)</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Input</th><th>Action</th></tr></thead><tbody><tr><td>Left stick (up/down)</td><td>Drive forward / back (split arcade)</td></tr><tr><td>Right stick (left/right)</td><td>Turn</td></tr><tr><td><strong>R2</strong> (hold)</td><td>Lift up. Releasing holds the height.</td></tr><tr><td><strong>L2</strong> (hold)</td><td>Lift down. Releasing holds the height.</td></tr><tr><td><strong>Left</strong> (press)</td><td>Lift returns to its start (bottom) position</td></tr><tr><td><strong>R1</strong> (hold)</td><td>Claw forward (pneumatic claw: press to close)</td></tr><tr><td><strong>L1</strong> (hold)</td><td>Claw reverse (pneumatic claw: press to open)</td></tr><tr><td><code>CLAW_TOGGLE</code></td><td>Pneumatic claw: each press opens or closes it. Unbound by default.</td></tr><tr><td><code>AUTO_CLAMP_TOGGLE</code></td><td>Auto clamp on / off during a match. Unbound by default (the clamp is always on when it has a sensor).</td></tr><tr><td><strong>A</strong> (hold)</td><td>Roller turns to the alliance color and holds it; release stops it</td></tr><tr><td><strong>Down + B</strong></td><td>Run / cancel the selected auton (only with no field controller connected)</td></tr></tbody></table>
 <div class="callout warn"><b>Known overlap</b><p>EZ-Template's joystick curve buttons are on by default (<code>CURVE_BUTTONS_ENABLED</code> in <code>robot_controls.hpp</code>) and use <strong>Left/Right</strong> for the left stick curve and <strong>Y/A</strong> for the right. So <strong>Left</strong> (lift return) and <strong>A</strong> (roller) also change a curve, and the change is saved to the SD card. Startup prints each overlap to the terminal. Set <code>CURVE_BUTTONS_ENABLED = false</code> or move them to fix it.</p></div>
 <h3 id="stick-feel">Stick feel</h3>
 <table class="api-table"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>DRIVE_DEADBAND</code></td><td><code>3</code></td><td>Stick values below this count as centered, so a resting stick never creeps.</td></tr><tr><td><code>DRIVE_MIN_OUTPUT</code></td><td><code>0</code> (off)</td><td>The smallest power a stick sends once it's past the deadband, so a light push actually moves the robot. Start at <code>10</code> and raise it until the lightest push just starts the robot rolling.</td></tr></tbody></table>
@@ -492,8 +492,26 @@ c.kg = <span class="tok-num">12</span>;                            <span class="
       <section class="doc-section" id="pistons" data-title="Claw &amp; pistons">
         <h2>Claw &amp; pistons</h2>
 <h3 id="claw">Claw</h3>
-<p>The claw can be a motor (<code>CLAW_PORT</code>), a piston (<code>CLAW_PISTON_PORT</code>) or both, set in <code>robot_hardware.hpp</code>. In driver control <strong>R1</strong> / <strong>L1</strong> work either kind through <code>auto_clamp::driver_update()</code> in <code>opcontrol()</code>, with or without an <a class="ez-link" href="#auto-clamp">auto clamp</a> sensor.</p>
-<ul class="bullets"><li><strong>Motor claw:</strong> it belongs to the lift task. In autons use a <a class="ez-link" href="#sequences">sequence</a>. Don't call <code>claw.move()</code> yourself.</li><li><strong>Pneumatic claw:</strong> in autons call <code>robot.claw_piston-&gt;set(true)</code> to close and <code>set(false)</code> to open. <code>true</code> always means closed, whichever way the piston is plumbed.</li></ul>
+<p>The claw can be a motor (<code>CLAW_PORT</code>), a piston (<code>CLAW_PISTON_PORT</code>) or both, set in <code>robot_hardware.hpp</code>. Driver control is already wired up in <code>opcontrol()</code> through <code>auto_clamp::driver_update()</code>, with or without an <a class="ez-link" href="#auto-clamp">auto clamp</a> sensor. You only set ports and buttons.</p>
+<h3 id="pneumatic-claw">Pneumatic claw setup</h3>
+<ol class="steps"><li><strong>Port</strong><p>In <code>robot_hardware.hpp</code>, set <code>CLAW_PISTON_PORT</code> to its 3-wire port. Set <code>CLAW_PISTON_EXPANDER</code> to the expander's smart port if it's on one, and <code>CLAW_PISTON_EXTENDED_CLOSES = false</code> if extending the piston opens the claw.</p></li><li><strong>Buttons</strong><p>In <code>robot_controls.hpp</code>, either keep two buttons (<code>CLAW_FORWARD</code> on R1 closes, <code>CLAW_REVERSE</code> on L1 opens), or give <code>CLAW_TOGGLE</code> a button so one press opens or closes it. You can use both.</p></li><li><strong>Autons</strong><p>Call <code>robot.claw_piston-&gt;set(true)</code> to close and <code>set(false)</code> to open. <code>true</code> always means closed, whichever way the piston is plumbed.</p></li></ol>
+<pre data-copy><code><span class="tok-com">// robot_hardware.hpp</span>
+<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-kw">int</span> CLAW_PISTON_PORT = <span class="tok-str">'A'</span>;
+
+<span class="tok-com">// robot_controls.hpp</span>
+<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button CLAW_TOGGLE = btn::Y;   <span class="tok-com">// press: open / close</span></code></pre>
+<p>For shorter route code, wrap it in your own function. Declare it in <code>include/autons.hpp</code>, define it in <code>src/autons.cpp</code>, and call it from any route:</p>
+<pre data-copy><code><span class="tok-com">// include/autons.hpp</span>
+<span class="tok-kw">void</span> <span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">bool</span> closed);
+
+<span class="tok-com">// src/autons.cpp</span>
+<span class="tok-kw">void</span> <span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">bool</span> closed) { robot.claw_piston-&gt;<span class="tok-fn">set</span>(closed); }
+
+<span class="tok-com">// in a route</span>
+<span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">true</span>);    <span class="tok-com">// close</span>
+<span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">false</span>);   <span class="tok-com">// open</span></code></pre>
+<h3 id="motor-claw">Motor claw</h3>
+<p>A motor claw belongs to the lift task. In driver control R1 / L1 drive it; in autons use a <a class="ez-link" href="#sequences">sequence</a>. Don't call <code>claw.move()</code> yourself.</p>
 <h3 id="piston">Pistons</h3>
 <pre data-copy><code>ez::Piston <span class="tok-fn">clamp</span>(<span class="tok-str">'A'</span>);                 <span class="tok-com">// brain 3-wire port A</span>
 ez::Piston <span class="tok-fn">wing</span>(<span class="tok-str">'B'</span>, <span class="tok-num">5</span>);               <span class="tok-com">// port B on a 3-wire expander in smart port 5</span>
@@ -501,7 +519,7 @@ ez::Piston <span class="tok-fn">hang</span>(<span class="tok-str">'C'</span>, <s
 
 clamp.<span class="tok-fn">set</span>(<span class="tok-kw">true</span>);                       <span class="tok-com">// extend (relative to its start state)</span>
 clamp.<span class="tok-fn">get</span>();                           <span class="tok-com">// last commanded state</span></code></pre>
-<p>To drive one from the controller, give it a button in <code>robot_controls.hpp</code> and add it to <code>DRIVER_ACTIONS</code> (and <code>DRIVER_ACTION_NAMES</code> in <code>robot_controls.cpp</code>) so the duplicate check covers it:</p>
+<p>These are for your other pistons (wings, hang, and so on): the claw piston is built in (above). To drive one from the controller, give it a button in <code>robot_controls.hpp</code> and add it to <code>DRIVER_ACTIONS</code> (and <code>DRIVER_ACTION_NAMES</code> in <code>robot_controls.cpp</code>) so the duplicate check covers it:</p>
 <pre data-copy><code><span class="tok-com">// robot_controls.hpp</span>
 <span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button CLAMP_TOGGLE = btn::Y;
 
