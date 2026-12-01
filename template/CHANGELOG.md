@@ -82,6 +82,8 @@
 - Works with a motor claw (`CLAW_PORT`), a pneumatic claw (`CLAW_PISTON_PORT`, new, with
   `CLAW_PISTON_EXPANDER` and `CLAW_PISTON_EXTENDED_CLOSES`) or both. R1 / L1 close and open a pneumatic claw
   too; a piston claw closes the moment it sees something, with no stall to wait for.
+- `CLAW_TOGGLE` in `robot_controls.hpp`: one button that opens / closes a pneumatic claw each press
+  (unbound by default; R1 / L1 still work).
 - Driver control only. Settings at the top of `auto_clamp.hpp`; live reading on the Motors page
   ("Claw 38mm [ready]"). Optional on/off button `AUTO_CLAMP_TOGGLE` in `robot_controls.hpp`. With no sensor
   the claw buttons work exactly as before.

@@ -46,9 +46,10 @@ enum class State {
   WaitClear,  // driver opened: won't grab again until the object has left the sensor
 };
 
-/// Call once per driver loop with the two claw buttons. Drives the motor claw (CLAW_PORT) and / or the
+/// Call once per driver loop with the claw buttons. Drives the motor claw (CLAW_PORT) and / or the
 /// pneumatic claw (CLAW_PISTON_PORT). With no clamp sensor the buttons work the claw directly.
-void driver_update(bool forward_held, bool reverse_held);
+/// toggle_pressed (CLAW_TOGGLE, once per press) opens a closed piston claw and closes an open one.
+void driver_update(bool forward_held, bool reverse_held, bool toggle_pressed = false);
 
 /// Turns auto clamping on / off during driver control (AUTO_CLAMP_TOGGLE in robot_controls.hpp).
 /// Turning it off while holding lets go of the grip power; the claw then stays where it is.
