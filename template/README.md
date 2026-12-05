@@ -21,7 +21,7 @@ Created by Za'Ron Lee, 4588G Gambit.
 | Lift | One background controller with travel limits, named presets, optional rotation sensor, gravity compensation, gain scheduling and fault detection. |
 | Sequences | Lift, claw, pneumatic and wait steps that run in order without blocking your code. |
 | Auto clamp | A distance sensor in the claw closes it on a pin or cup and holds it until you press open. |
-| Pneumatics | `ez::Piston` plus `ez::PistonGroup` for pistons that fire together. |
+| Pneumatics | `ez::Piston` plus `ez::PistonGroup` for pistons that fire together. A pneumatic claw (`CLAW_PISTON_PORT`) works with the claw buttons, a one-press `CLAW_TOGGLE` and the auto clamp. |
 | Roller | One motor and an optical sensor. Rolls to your alliance colour (red or blue) and never stops on yellow. |
 | Localization | Up to four distance sensors correct the robot's X/Y position against the field walls, using RW-Template's particle filter. Averaged wall resets, a sensor confidence check and a field map of obstacles. |
 | IMUs | IMU 1 gives the heading; an optional IMU 2 takes over if IMU 1 fails. An optional lift IMU watches for lift sway. One IMU is all you need. |
@@ -59,10 +59,14 @@ The guides live on the website: **<https://reaperlib.online/docs/>**
 | [Driver controls](https://reaperlib.online/docs/#controls) | Button map (`robot_controls.hpp`), the controller screen, Down + B testing |
 | [Brain screen](https://reaperlib.online/docs/#brain-screen) | Splash, dashboard pages, your team's name, logo and colors (`src/team/`) |
 | [Writing autons](https://reaperlib.online/docs/#autons) | Routes, the selector, motions |
+| [Example auton](https://reaperlib.online/docs/#example-auton) | A full route: start pose, odometry, a swing, lift and claw |
+| [Start position check](https://reaperlib.online/docs/#start-check) / [Alliance](https://reaperlib.online/docs/#alliance) | Placement guidance before the match, red / blue field flipping |
 | [Tuning](https://reaperlib.online/docs/#tuning) | How to tune drive, turn and swing PID step by step |
+| [Auto-tuner](https://reaperlib.online/docs/#autotune) / [Feedforward](https://reaperlib.online/docs/#feedforward) | Finding kP / kD and kS on the robot |
 | [Lift](https://reaperlib.online/docs/#lift) | Calibration, presets, tuning the lift PID, gravity compensation, gain scheduling |
-| [Claw & pistons](https://reaperlib.online/docs/#pistons) / [Sequences](https://reaperlib.online/docs/#sequences) / [Roller](https://reaperlib.online/docs/#roller) | Mechanisms |
+| [Claw & pistons](https://reaperlib.online/docs/#pistons) / [Sequences](https://reaperlib.online/docs/#sequences) / [Roller](https://reaperlib.online/docs/#roller) / [Auto clamp](https://reaperlib.online/docs/#auto-clamp) | Mechanisms |
 | [Localization](https://reaperlib.online/docs/#localization) | Distance sensors, [wall resets and `vmp::settle()`](https://reaperlib.online/docs/#wall-resets), the [field map](https://reaperlib.online/docs/#field-map) |
+| [Contact resets](https://reaperlib.online/docs/#contact-resets) / [Slip & confidence](https://reaperlib.online/docs/#slip) | Snapping to a goal or loader, slip detection, `confident()` / `lost()` |
 | [VMP](https://reaperlib.online/docs/#vmp) | IMU stillness, hit detection, tipping and lift-sway warnings, the Sensors page |
 | [Terminal & motor monitor](https://reaperlib.online/docs/#diagnostics) | Motor monitor, console messages |
 | [Troubleshooting](https://reaperlib.online/docs/#troubleshooting) | Common problems and fixes |
