@@ -252,6 +252,50 @@ L:420.0 mdeg         &lt;- lift position in motor degrees</code></pre>
 <pre data-copy><code>chassis.<span class="tok-fn">odom_xyt_set</span>(<span class="tok-num">-48_in</span>, <span class="tok-num">-60_in</span>, <span class="tok-num">90_deg</span>);</code></pre>
       </section>
 
+      <section class="doc-section" id="motions" data-title="Motions">
+        <h2>Motions</h2>
+<p>These are EZ-Template functions. <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">Its docs</a> cover every one of them in detail.</p>
+<pre data-copy><code>chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);           <span class="tok-com">// drive straight 24 in at speed 110</span>
+chassis.<span class="tok-fn">pid_wait</span>();                          <span class="tok-com">// wait until it's done</span>
+
+chassis.<span class="tok-fn">pid_turn_set</span>(<span class="tok-num">90_deg</span>, <span class="tok-num">90</span>);            <span class="tok-com">// turn to face 90° (absolute)</span>
+chassis.<span class="tok-fn">pid_wait</span>();
+
+chassis.<span class="tok-fn">pid_swing_set</span>(ez::LEFT_SWING, <span class="tok-num">45_deg</span>, <span class="tok-num">90</span>);  <span class="tok-com">// swing on one side</span>
+chassis.<span class="tok-fn">pid_wait</span>();
+
+chassis.<span class="tok-fn">pid_turn_set</span>({<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">90</span>);  <span class="tok-com">// turn to face a point</span>
+chassis.<span class="tok-fn">pid_wait</span>();
+
+chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">36_in</span>, <span class="tok-num">110</span>);
+chassis.<span class="tok-fn">pid_wait_until</span>(<span class="tok-num">24_in</span>);               <span class="tok-com">// do something partway through</span>
+lift::<span class="tok-fn">move_to</span>(<span class="tok-str">"Score"</span>);
+chassis.<span class="tok-fn">pid_wait</span>();
+
+chassis.<span class="tok-fn">pid_odom_set</span>({{<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">110</span>});   <span class="tok-com">// drive to a point</span>
+chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
+<p>Use <code>pid_wait_quick_chain()</code> instead of <code>pid_wait()</code> to flow straight into the next motion without fully stopping.</p>
+<h3 id="swing-point">Swinging to a point</h3>
+<p>The heading is worked out once, when the swing starts, from the wheel the robot pivots on (<code>LEFT_SWING</code> pivots on the right wheel, <code>RIGHT_SWING</code> on the left), so the robot's <em>center</em> ends up lined up with the point. It needs the drive width (<code>chassis.drive_width_set(...)</code>). Use <code>ez::rev</code> to point the back at it.</p>
+<pre data-copy><code>chassis.<span class="tok-fn">pid_swing_set</span>(ez::RIGHT_SWING, {<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">90</span>);  <span class="tok-com">// swing to face a point</span>
+chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
+<h3 id="robot-speed">Robot speed</h3>
+<pre data-copy><code>pose v = chassis.<span class="tok-fn">odom_velocity_get</span>();            <span class="tok-com">// field x/y in in/s, theta in deg/s</span>
+pose local = chassis.<span class="tok-fn">odom_velocity_local_get</span>();  <span class="tok-com">// y = forward speed, x = sideways</span>
+pose ahead = chassis.<span class="tok-fn">odom_pose_estimate</span>(<span class="tok-num">150</span>);    <span class="tok-com">// where it'll be in 150 ms at this speed</span></code></pre>
+<p>Speeds are smoothed over about 50 ms, and resetting the position never counts as moving.</p>
+      </section>
+
+      <section class="doc-section" id="auton-mechanisms" data-title="Mechanisms in a route">
+        <h2>Mechanisms in a route</h2>
+<p>Move the lift and claw through the lift module, never with <code>LiftL.move()</code> or <code>claw.move()</code> directly, so the background controller stays in charge:</p>
+<pre data-copy><code>lift::<span class="tok-fn">move_to</span>(<span class="tok-str">"Score"</span>);             <span class="tok-com">// a preset you measured (see Lift)</span>
+chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">12_in</span>, <span class="tok-num">80</span>);
+chassis.<span class="tok-fn">pid_wait</span>();
+<span class="tok-kw">if</span> (!lift::<span class="tok-fn">wait_until_settled</span>(<span class="tok-num">3000</span>)) <span class="tok-kw">return</span>;  <span class="tok-com">// stop the route if the lift never arrived</span></code></pre>
+<p>For a timed lift + claw + piston combo, use a <a class="ez-link" href="#sequences">sequence</a>.</p>
+      </section>
+
       <section class="doc-section" id="example-auton" data-title="Example auton">
         <h2>Example auton</h2>
 <p>A full route that shows the pieces working together: a start pose, odometry moves (to a point, to a point with a heading, and a curved path), a swing, and the lift and claw running in the background while the robot drives. The numbers are examples: use your own field positions and measured lift heights.</p>
@@ -332,50 +376,6 @@ chassis.<span class="tok-fn">pid_odom_set</span>({{alliance::<span class="tok-fn
 
 <span class="tok-kw">if</span> (alliance::<span class="tok-fn">blue</span>()) { <span class="tok-com">/* ... */</span> }</code></pre>
 <p>Start poses and contact points are flipped automatically.</p>
-      </section>
-
-      <section class="doc-section" id="motions" data-title="Motions">
-        <h2>Motions</h2>
-<p>These are EZ-Template functions. <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">Its docs</a> cover every one of them in detail.</p>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);           <span class="tok-com">// drive straight 24 in at speed 110</span>
-chassis.<span class="tok-fn">pid_wait</span>();                          <span class="tok-com">// wait until it's done</span>
-
-chassis.<span class="tok-fn">pid_turn_set</span>(<span class="tok-num">90_deg</span>, <span class="tok-num">90</span>);            <span class="tok-com">// turn to face 90° (absolute)</span>
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_swing_set</span>(ez::LEFT_SWING, <span class="tok-num">45_deg</span>, <span class="tok-num">90</span>);  <span class="tok-com">// swing on one side</span>
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_turn_set</span>({<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">90</span>);  <span class="tok-com">// turn to face a point</span>
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">36_in</span>, <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_wait_until</span>(<span class="tok-num">24_in</span>);               <span class="tok-com">// do something partway through</span>
-lift::<span class="tok-fn">move_to</span>(<span class="tok-str">"Score"</span>);
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_odom_set</span>({{<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">110</span>});   <span class="tok-com">// drive to a point</span>
-chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
-<p>Use <code>pid_wait_quick_chain()</code> instead of <code>pid_wait()</code> to flow straight into the next motion without fully stopping.</p>
-<h3 id="swing-point">Swinging to a point</h3>
-<p>The heading is worked out once, when the swing starts, from the wheel the robot pivots on (<code>LEFT_SWING</code> pivots on the right wheel, <code>RIGHT_SWING</code> on the left), so the robot's <em>center</em> ends up lined up with the point. It needs the drive width (<code>chassis.drive_width_set(...)</code>). Use <code>ez::rev</code> to point the back at it.</p>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_swing_set</span>(ez::RIGHT_SWING, {<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">90</span>);  <span class="tok-com">// swing to face a point</span>
-chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
-<h3 id="robot-speed">Robot speed</h3>
-<pre data-copy><code>pose v = chassis.<span class="tok-fn">odom_velocity_get</span>();            <span class="tok-com">// field x/y in in/s, theta in deg/s</span>
-pose local = chassis.<span class="tok-fn">odom_velocity_local_get</span>();  <span class="tok-com">// y = forward speed, x = sideways</span>
-pose ahead = chassis.<span class="tok-fn">odom_pose_estimate</span>(<span class="tok-num">150</span>);    <span class="tok-com">// where it'll be in 150 ms at this speed</span></code></pre>
-<p>Speeds are smoothed over about 50 ms, and resetting the position never counts as moving.</p>
-      </section>
-
-      <section class="doc-section" id="auton-mechanisms" data-title="Mechanisms in a route">
-        <h2>Mechanisms in a route</h2>
-<p>Move the lift and claw through the lift module, never with <code>LiftL.move()</code> or <code>claw.move()</code> directly, so the background controller stays in charge:</p>
-<pre data-copy><code>lift::<span class="tok-fn">move_to</span>(<span class="tok-str">"Score"</span>);             <span class="tok-com">// a preset you measured (see Lift)</span>
-chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">12_in</span>, <span class="tok-num">80</span>);
-chassis.<span class="tok-fn">pid_wait</span>();
-<span class="tok-kw">if</span> (!lift::<span class="tok-fn">wait_until_settled</span>(<span class="tok-num">3000</span>)) <span class="tok-kw">return</span>;  <span class="tok-com">// stop the route if the lift never arrived</span></code></pre>
-<p>For a timed lift + claw + piston combo, use a <a class="ez-link" href="#sequences">sequence</a>.</p>
       </section>
 
       <section class="doc-section" id="tuning" data-title="Tuning">
