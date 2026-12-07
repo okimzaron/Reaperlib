@@ -6,6 +6,8 @@ competition robot needs past the drivetrain: a lift controller, mechanism sequen
 a colour roller, distance-sensor localization, IMU motion monitoring, a touch-screen
 dashboard, a controller readout and startup safety checks.
 
+Built for the 2026–27 VEX V5 season, **Override**.
+
 Created by Za'Ron Lee, 4588G Gambit.
 
 > **Beta:** Reaper 1.0 is still in beta and every feature is still being tested. Test
