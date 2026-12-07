@@ -3,6 +3,8 @@
 ## Unreleased
 
 **Fixes**
+- Down + B test autons: a route that finishes on its own no longer freezes the lift, so a lift move started
+  near the end of the route still reaches its target (as in a real match). Cancelling still stops it.
 - Lift: motor direction is now set once, by the port signs in `robot_hardware.hpp`
   (as the docs always said). The code no longer reverses the right motor a second
   time, which made the two motors fight when the ports had opposite signs.
