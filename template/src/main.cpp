@@ -8,9 +8,11 @@ pros::motor_brake_mode_e_t test_auton_previous_brake = MOTOR_BRAKE_COAST;
 
 bool test_auton_is_running() { return test_auton_task != nullptr && !test_auton_done.load(); }
 
-void test_auton_release_robot() {
+// cancelled = stopped early (Down + B again, disabled, field control). A route that finished on its own leaves
+// the lift alone, so a lift move it started still reaches its target, the same as in a real match.
+void test_auton_release_robot(bool cancelled) {
   autotune::cancel();  // [Reaper] puts the old PID constants back if a tune was cut short; does nothing otherwise
-  lift::hold_current();
+  if (cancelled) lift::hold_current();
   roller::stop();
   ez::as::auton_selector.selection_lock(false);
   chassis.pid_targets_reset();
@@ -26,11 +28,11 @@ void test_auton_task_fn(void*) {
 }
 
 // Deletes the auton task (finished or not) and releases the robot. Safe to call at any time.
-void test_auton_end() {
+void test_auton_end(bool cancelled = true) {
   if (test_auton_task == nullptr) return;
   pros::c::task_delete(test_auton_task);
   test_auton_task = nullptr;
-  test_auton_release_robot();
+  test_auton_release_robot(cancelled);
 }
 
 void test_auton_start() {
@@ -42,7 +44,7 @@ void test_auton_start() {
                                          TASK_STACK_DEPTH_DEFAULT, "Reaper Test Auton");
   if (test_auton_task == nullptr) {
     printf("[Reaper] Failed to start test auton task.\n");
-    test_auton_release_robot();
+    test_auton_release_robot(true);
   } else {
     printf("[Reaper] Test auton started. Press %s + %s again to cancel.\n",
            btn::name(RobotControls::TEST_AUTON_1), btn::name(RobotControls::TEST_AUTON_2));
@@ -52,7 +54,7 @@ void test_auton_start() {
 void test_auton_shortcut_iterate() {
   // A route that finished on its own: tidy up so driving resumes.
   if (test_auton_task != nullptr && test_auton_done.load()) {
-    test_auton_end();
+    test_auton_end(false);  // finished, not cancelled: a lift move still in progress carries on
     printf("[Reaper] Test auton finished.\n");
   }
 
