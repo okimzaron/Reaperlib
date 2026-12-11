@@ -9,7 +9,7 @@
 // ============================================================================================================
 // Motor data and the checks behind the Motors page colors (port conflicts, wrong device)
 // ============================================================================================================
-namespace ez {
+namespace reaper {
 enum class MotorConnection { Pending, Connected, Disconnected, WrongDevice, ReadError, InvalidPort, Conflict, Stale };
 struct MotorStatus {
   std::string name;
@@ -63,5 +63,5 @@ inline void mark_motor_snapshot_stale(std::vector<MotorStatus>& entries) {
 // ============================================================================================================
 namespace motor_monitor {
 bool start();
-std::vector<ez::MotorStatus> snapshot();
+std::vector<reaper::MotorStatus> snapshot();
 }

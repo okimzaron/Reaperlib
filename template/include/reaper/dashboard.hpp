@@ -1,37 +1,22 @@
-/* This Source Code Form is subject to the Mozilla Public License, v. 2.0.
- * You can obtain one at http://mozilla.org/MPL/2.0/. */
 #pragma once
 
-// [Reaper] Touch dashboard, built on EZ-Template's auton selector. Guide: https://reaperlib.online/docs/#brain-screen
+// [Reaper] Touch dashboard: Home, Routes, Motors and Sensors pages. Guide: https://reaperlib.online/docs/#brain-screen
 #include <atomic>
 #include "Reaper-Template/touch_gate.hpp"
 #include <vector>
 #include <functional>
 #include <array>
 #include "Reaper-Template/motor_monitor.hpp"
-#include "Reaper-Template/auton.hpp"
+#include "reaper/routes.hpp"
 #include "liblvgl/lvgl.h"
 
-namespace ez {
-class AutonSelector {
+namespace reaper {
+class Dashboard {
  public:
-  // Flat registry: match slots first, then skills. Retained for legacy SD/LCD APIs.
-  std::vector<Auton> Autons;
-  int auton_page_current = 0;
-  int auton_count = 0;
-  int last_auton_page_current = 0;
-  AutonSelector() = default;
-  explicit AutonSelector(std::vector<Auton> autons);
-  void autons_add(std::vector<Auton> autons); // Up to 15 match routes; resets registry.
-  void skills_add(std::vector<Auton> skills); // Up to 3 skills routes; replaces skills.
-  void selected_auton_call();
-  void selected_auton_print();
+  Dashboard() = default;
   void ui_initialize();
   void ui_show();
   bool ui_enabled() const;
-  void selection_lock(bool locked); // Manual runner clears this when cancelled.
-  bool running() const { return running_.load(); }  // [Reaper] true while a route is being run
-  const Auton* selected_auton() const;  // [Reaper] the selected route, or nullptr when none is registered
   void dashboard_configure(const void* logo, std::function<std::vector<MotorStatus>()> provider);
  private:
   detail::TouchGate touch_;
@@ -66,14 +51,12 @@ class AutonSelector {
   void refresh_motors();
   static void nav_button_cb(lv_event_t* event);
   static void motor_page_cb(lv_event_t* event);
-  int match_count_ = 0;
   int match_selected_ = 0;
   int skills_selected_ = 0;
   bool skills_panel_ = false;
   int grid_width_ = 0;
   int grid_height_ = 0;
-  std::atomic<int> selected_index_{0};
-  std::atomic<bool> running_{false};
+  unsigned seen_revision_ = 0;  // routes::revision() last drawn
   std::atomic<bool> ui_requested_{false}, ui_ready_{false}, ui_dirty_{false};
   lv_obj_t *screen_ = nullptr, *list_panel_ = nullptr, *status_label_ = nullptr;
   lv_obj_t *color_button_ = nullptr, *color_label_ = nullptr;
@@ -81,7 +64,7 @@ class AutonSelector {
   lv_timer_t* refresh_timer_ = nullptr;
   std::vector<lv_obj_t*> entry_buttons_;
   bool selection_allowed() const;
-  void select_index(int index);
+  void select(bool skills, int index);
   void set_panel(bool skills);
   void build_ui();
   void rebuild_entry_list();
@@ -93,4 +76,5 @@ class AutonSelector {
   static void tab_button_cb(lv_event_t* event);
   static void color_button_cb(lv_event_t* event);
 };
-}
+extern Dashboard dashboard;  // the one brain-screen dashboard
+}  // namespace reaper

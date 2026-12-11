@@ -79,9 +79,7 @@ void RobotHardware::configure_devices() {
   if (right_tracker) chassis.odom_tracker_right_set(right_tracker.get());
   roller::initialize({ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT, ROLLER_POWER});
   if (CLAW_PISTON_PORT != 0)  // [Reaper] reversed = extending opens, so set(true) always means closed
-    claw_piston = CLAW_PISTON_EXPANDER
-                      ? std::make_unique<ez::Piston>(CLAW_PISTON_PORT, CLAW_PISTON_EXPANDER, !CLAW_PISTON_EXTENDED_CLOSES)
-                      : std::make_unique<ez::Piston>(CLAW_PISTON_PORT, !CLAW_PISTON_EXTENDED_CLOSES);
+    claw_piston = std::make_unique<reaper::Piston>(CLAW_PISTON_PORT, CLAW_PISTON_EXPANDER, !CLAW_PISTON_EXTENDED_CLOSES);
   configured_ = true;
 }
 

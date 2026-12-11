@@ -4,14 +4,14 @@
 
 namespace motor_monitor {
 namespace {
-std::vector<ez::MotorStatus> configured, published;
+std::vector<reaper::MotorStatus> configured, published;
 pros::Mutex mutex;
 pros::task_t worker = nullptr;
 std::uint32_t sampled_at = 0;
 bool sampled = false;
 
-std::vector<ez::MotorStatus> inventory() {
-  std::vector<ez::MotorStatus> entries;
+std::vector<reaper::MotorStatus> inventory() {
+  std::vector<reaper::MotorStatus> entries;
   int i = 0;
   for (int port : RobotHardware::DRIVE_LEFT_PORTS)
     entries.push_back({"Drive L" + std::to_string(++i), port});
@@ -30,18 +30,18 @@ std::vector<ez::MotorStatus> inventory() {
   for (const auto& tracker : {RobotHardware::LEFT_TRACKER, RobotHardware::RIGHT_TRACKER})
     if (tracker.enabled && tracker.type != hardware::TrackerType::ADI)
       sensors.push_back(tracker.smart_port);
-  return ez::configured_motors(std::move(entries), sensors);
+  return reaper::configured_motors(std::move(entries), sensors);
 }
 
 void run(void*) {
   while (true) {
     auto next = configured;
     for (auto& entry : next) {
-      if (ez::motor_configuration_error(entry.state)) continue;
+      if (reaper::motor_configuration_error(entry.state)) continue;
       const auto device = pros::c::get_plugged_type(entry.port);
       const bool motor = device == pros::c::E_DEVICE_MOTOR;
       entry.temperature = motor ? pros::c::motor_get_temperature(entry.port) : NAN;
-      entry.state = ez::motor_reading_state(motor, device == pros::c::E_DEVICE_NONE, entry.temperature);
+      entry.state = reaper::motor_reading_state(motor, device == pros::c::E_DEVICE_NONE, entry.temperature);
     }
     // Device I/O never holds the publication lock or runs in the LVGL thread.
     if (mutex.take(10)) {
@@ -62,16 +62,16 @@ bool start() {
       TASK_STACK_DEPTH_DEFAULT, "Motor monitor");
   return worker != nullptr;
 }
-std::vector<ez::MotorStatus> snapshot() {
+std::vector<reaper::MotorStatus> snapshot() {
   if (!mutex.take(0)) {
     auto result = configured;
-    ez::mark_motor_snapshot_stale(result);
+    reaper::mark_motor_snapshot_stale(result);
     return result;
   }
   auto result = published;
   const bool stale = !sampled || pros::millis() - sampled_at > 1500;
   mutex.give();
-  if (stale) ez::mark_motor_snapshot_stale(result);
+  if (stale) reaper::mark_motor_snapshot_stale(result);
   return result;
 }
 }

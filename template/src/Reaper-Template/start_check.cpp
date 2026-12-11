@@ -56,7 +56,7 @@ bool any_sensor() {
 
 // The selected route's start pose, flipped for blue on a mirrored field.
 bool route_start(Pose& out) {
-  const ez::Auton* route = ez::as::auton_selector.selected_auton();
+  const reaper::Route* route = reaper::routes::selected();
   if (!route || !route->has_start) return false;
   out = {route->start.x, route->start.y, route->start.theta};
   alliance::pose(out.x, out.y, out.theta);
@@ -104,7 +104,7 @@ void run(void*) {
 
     // Nothing to do while a route (or a test auton / auto-tune) is moving the robot.
     const bool busy =
-        pros::competition::is_autonomous() || ez::as::auton_selector.running() || autotune::running();
+        pros::competition::is_autonomous() || reaper::routes::running() || autotune::running();
     if (!busy) {
       Status s;
       s.ms = pros::millis();

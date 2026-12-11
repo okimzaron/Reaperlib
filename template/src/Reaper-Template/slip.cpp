@@ -42,7 +42,7 @@ bool side_average(std::vector<pros::Motor>& motors, double& out) {
 }
 
 bool route_running() {
-  return pros::competition::is_autonomous() || ez::as::auton_selector.running();
+  return pros::competition::is_autonomous() || reaper::routes::running();
 }
 
 const char* side_name(Side side) {

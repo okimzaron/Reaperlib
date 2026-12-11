@@ -2,10 +2,7 @@
 
 // [Reaper] Driver buttons. Guide: https://reaperlib.online/docs/#controls
 #include "pros/misc.h"
-
-namespace ez {
-class Drive;
-}
+#include "reaper/drive.hpp"
 
 // Short button names for the settings below. btn::NONE leaves an action unbound.
 namespace btn {
@@ -25,13 +22,7 @@ inline constexpr Button Y = pros::E_CONTROLLER_DIGITAL_Y;
 inline constexpr Button A = pros::E_CONTROLLER_DIGITAL_A;
 const char* name(Button button);
 }  // namespace btn
-enum class DriveStyle {
-  SplitArcade,          // left stick forward/back, right stick turn
-  SingleArcade,         // left stick does both
-  FlippedSplitArcade,   // right stick forward/back, left stick turn
-  FlippedSingleArcade,  // right stick does both
-  Tank,                 // left stick left side, right stick right side
-};
+using DriveStyle = reaper::DriveStyle;  // SplitArcade, SingleArcade, FlippedSplitArcade, FlippedSingleArcade, Tank
 
 // MASTER CONTROLLER CONFIGURATION
 // Every driver button lives here. Edit the SETTINGS section, then rebuild/upload. No button edits elsewhere.
@@ -49,6 +40,8 @@ class RobotControls {
   // that actually moves the robot. Start around 10-20 and raise it until a light push just moves the robot.
   // 0 = off (original behaviour). Full stick is always 127.
   static constexpr int DRIVE_MIN_OUTPUT = 0;
+  // Joystick curve, 0.0-1.0. 0 = straight line. Higher = finer control near the centre, full stick still 127.
+  static constexpr double DRIVE_CURVE = 0.0;
 
   // Lift (hold). Releasing holds the current height.
   static constexpr Button LIFT_UP = btn::R2;
@@ -72,22 +65,6 @@ class RobotControls {
   static constexpr Button TEST_AUTON_1 = btn::DOWN;
   static constexpr Button TEST_AUTON_2 = btn::B;
 
-  // EZ-Template joystick curve adjust buttons. Changes are saved to the SD card.
-  // These may share buttons with the driver actions above: startup prints any overlap to the terminal.
-  // The defaults overlap LIFT_RETURN (LEFT) and ROLLER_TO_COLOR (A); set false to turn curve buttons off.
-  static constexpr bool CURVE_BUTTONS_ENABLED = true;
-  static constexpr Button CURVE_LEFT_DECREASE = btn::LEFT;
-  static constexpr Button CURVE_LEFT_INCREASE = btn::RIGHT;
-  static constexpr Button CURVE_RIGHT_DECREASE = btn::Y;
-  static constexpr Button CURVE_RIGHT_INCREASE = btn::A;
-
-  // EZ-Template PID tuner buttons. Only active while the PID tuner is switched on.
-  static constexpr Button PID_TUNER_INCREASE = btn::A;
-  static constexpr Button PID_TUNER_DECREASE = btn::Y;
-  static constexpr Button PID_TUNER_PAGE_UP = btn::UP;
-  static constexpr Button PID_TUNER_PAGE_DOWN = btn::DOWN;
-  static constexpr Button PID_TUNER_PAGE_LEFT = btn::LEFT;
-  static constexpr Button PID_TUNER_PAGE_RIGHT = btn::RIGHT;
   // ======================== END SETTINGS ========================
 
   /// True while the button is held. Always false for btn::NONE.
@@ -95,9 +72,7 @@ class RobotControls {
   /// True once per press. Always false for btn::NONE.
   static bool pressed(Button button);
   /// Runs the selected DRIVE_STYLE for one loop.
-  static void drive(ez::Drive& chassis);
-  /// Hands the curve and PID tuner buttons to EZ-Template and reports overlaps. Call once in initialize().
-  static void apply(ez::Drive& chassis);
+  static void drive(reaper::Drive& drivetrain);
 
   // ---- Compile-time checks ----
   static constexpr Button DRIVER_ACTIONS[] = {LIFT_UP,         LIFT_DOWN,    LIFT_RETURN,  CLAW_FORWARD,
@@ -121,5 +96,7 @@ static_assert(RobotControls::CLAW_FORWARD_POWER >= 0 && RobotControls::CLAW_FORW
 static_assert(RobotControls::DRIVE_DEADBAND >= 0 && RobotControls::DRIVE_DEADBAND <= 127 &&
                   RobotControls::DRIVE_MIN_OUTPUT >= 0 && RobotControls::DRIVE_MIN_OUTPUT <= 126,
               "robot_controls.hpp: DRIVE_DEADBAND must be 0..127 and DRIVE_MIN_OUTPUT 0..126.");
+static_assert(RobotControls::DRIVE_CURVE >= 0.0 && RobotControls::DRIVE_CURVE <= 1.0,
+              "robot_controls.hpp: DRIVE_CURVE must be 0.0..1.0.");
 static_assert(RobotControls::TEST_AUTON_1 != btn::NONE && RobotControls::TEST_AUTON_2 != btn::NONE,
               "robot_controls.hpp: the manual auton runner needs two buttons.");
