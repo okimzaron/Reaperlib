@@ -374,6 +374,13 @@ void Drive::feedforward_set(double ks_drive, double ks_turn) {
   ks_turn_ = std::isfinite(ks_turn) ? std::clamp(ks_turn, 0.0, 60.0) : 0.0;
 }
 
+void Drive::odom_set(double look_ahead, double curve_lead, double end_radius) {
+  Hold lock(lock_);
+  if (std::isfinite(look_ahead) && look_ahead > 0) look_ahead_ = look_ahead;
+  if (std::isfinite(curve_lead)) lead_ = std::clamp(curve_lead, 0.0, 1.0);
+  if (std::isfinite(end_radius) && end_radius >= 0) end_radius_ = end_radius;
+}
+
 void Drive::battery_compensation_set(bool on, double nominal_volts) {
   Hold lock(lock_);
   battery_on_ = on;
@@ -388,11 +395,12 @@ void Drive::begin(Mode mode, double target, int speed, int timeout_ms) {
   m_ = Motion{};
   m_.mode = mode;
   m_.target = target;
-  m_.start = mode == Mode::Drive ? travel_ : pose_.theta;
+  const bool travel = mode == Mode::Drive || mode == Mode::Point || mode == Mode::Path;
+  m_.start = travel ? travel_ : pose_.theta;
   m_.speed = std::clamp(speed, 0, 127);
   m_.timeout_ms = std::max(0, timeout_ms);
   m_.started = pros::millis();
-  m_.by_travel = mode == Mode::Drive;
+  m_.by_travel = travel;
   m_.last_error = target - m_.start;
   for (auto& pid : pid_) pid.reset();
   last_end_ = Ended::Running;
@@ -437,6 +445,154 @@ void Drive::move_raw(double left, double right) {
   m_.raw_right = right;
 }
 
+// ---- Point moves ----
+namespace {
+double heading_to(double fx, double fy, double tx, double ty) {  // degrees clockwise from +Y
+  return std::atan2(tx - fx, ty - fy) / DEG;
+}
+}  // namespace
+
+void Drive::begin_point(double x, double y, int speed, bool reverse, int timeout_ms) {
+  // Called inside the lock. Progress (wait_until) counts inches driven, like a straight drive.
+  const double dist = std::hypot(x - pose_.x, y - pose_.y);
+  begin(Mode::Point, travel_ + (reverse ? -dist : dist), speed, timeout_ms);
+  m_.tx = x;
+  m_.ty = y;
+  m_.reverse = reverse;
+}
+
+void Drive::move_drive_to(double x, double y, int speed, bool reverse, int timeout_ms) {
+  if (!std::isfinite(x) || !std::isfinite(y)) return;
+  Hold lock(lock_);
+  begin_point(x, y, speed, reverse, timeout_ms);
+}
+
+void Drive::move_drive_to_pose(double x, double y, double heading, int speed, bool reverse, int timeout_ms) {
+  if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(heading)) return;
+  Hold lock(lock_);
+  begin_point(x, y, speed, reverse, timeout_ms);
+  m_.has_heading = true;
+  m_.final_heading = heading;
+}
+
+void Drive::move_turn_to_point(double x, double y, int speed, bool reverse, int timeout_ms) {
+  if (!std::isfinite(x) || !std::isfinite(y)) return;
+  double facing;
+  {
+    Hold lock(lock_);
+    facing = heading_to(pose_.x, pose_.y, x, y) + (reverse ? 180 : 0);
+  }
+  move_turn_to(facing, speed, timeout_ms);
+}
+
+void Drive::move_path(const std::vector<Point>& points, int speed, bool reverse, int timeout_ms) {
+  if (points.empty()) return;
+  for (const auto& p : points)
+    if (!std::isfinite(p.x) || !std::isfinite(p.y)) return;
+  Hold lock(lock_);
+  const int n = std::min<int>(static_cast<int>(points.size()), drive_settings::MAX_PATH_POINTS);
+  double length = 0, fx = pose_.x, fy = pose_.y;
+  for (int i = 0; i < n; ++i) {
+    length += std::hypot(points[i].x - fx, points[i].y - fy);
+    fx = points[i].x;
+    fy = points[i].y;
+  }
+  begin(Mode::Path, travel_ + (reverse ? -length : length), speed, timeout_ms);
+  m_.reverse = reverse;
+  for (int i = 0; i < n; ++i) m_.path[i] = points[i];
+  m_.path_count = n;
+  m_.path_index = 0;
+  m_.tx = points[n - 1].x;
+  m_.ty = points[n - 1].y;
+}
+
+int Drive::path_point() { Hold lock(lock_); return m_.path_index; }
+
+// One loop of drive_to / path. Called inside the lock. Returns false if the move should end now.
+bool Drive::point_step(double& error, double& left, double& right) {
+  const double x = pose_.x, y = pose_.y, theta = pose_.theta;
+  double aim_x = m_.tx, aim_y = m_.ty;
+  bool last_leg = true;
+  double remaining = 0;  // path length beyond the aim point
+
+  if (m_.mode == Mode::Path && m_.path_index < m_.path_count) {
+    // Passed points: anything within look-ahead (except the last) counts as reached.
+    while (m_.path_index < m_.path_count - 1 &&
+           std::hypot(m_.path[m_.path_index].x - x, m_.path[m_.path_index].y - y) < look_ahead_)
+      ++m_.path_index;
+    const int i = m_.path_index;
+    last_leg = i == m_.path_count - 1 &&
+               std::hypot(m_.path[i].x - x, m_.path[i].y - y) < std::max(look_ahead_, end_radius_);
+    if (!last_leg) {
+      // Look-ahead point: where a circle of look_ahead around the robot crosses the segment into point i.
+      const double ax = i == 0 ? x : m_.path[i - 1].x, ay = i == 0 ? y : m_.path[i - 1].y;
+      const double bx = m_.path[i].x, by = m_.path[i].y;
+      const double dx = bx - ax, dy = by - ay, fx = ax - x, fy = ay - y;
+      const double a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - look_ahead_ * look_ahead_;
+      const double disc = b * b - 4 * a * c;
+      aim_x = bx;
+      aim_y = by;
+      if (a > 1e-9 && disc >= 0) {
+        const double t = (-b + std::sqrt(disc)) / (2 * a);
+        if (t >= 0 && t <= 1) {
+          aim_x = ax + t * dx;
+          aim_y = ay + t * dy;
+        }
+      }
+      remaining = std::hypot(bx - aim_x, by - aim_y);
+      for (int k = i + 1; k < m_.path_count; ++k)
+        remaining += std::hypot(m_.path[k].x - m_.path[k - 1].x, m_.path[k].y - m_.path[k - 1].y);
+    } else {
+      m_.path_index = m_.path_count;  // every point reached
+      aim_x = m_.tx;
+      aim_y = m_.ty;
+    }
+  }
+
+  const double dist = std::hypot(aim_x - x, aim_y - y);
+  const double dir = m_.reverse ? -1 : 1;
+
+  // Boomerang: with a final heading, steer at a carrot behind the point so the robot curves in.
+  double carrot_x = aim_x, carrot_y = aim_y;
+  if (last_leg && m_.has_heading) {
+    const double h = m_.final_heading * DEG;
+    carrot_x = aim_x - dir * lead_ * dist * std::sin(h);
+    carrot_y = aim_y - dir * lead_ * dist * std::cos(h);
+  }
+
+  // Close to the end: stop chasing the point (it would spin the robot) and drive straight in.
+  if (last_leg && !m_.close && dist < end_radius_) {
+    m_.close = true;
+    m_.locked_heading = m_.has_heading ? m_.final_heading : theta;
+  }
+
+  double steer;
+  if (m_.close) {
+    steer = std::remainder(m_.locked_heading - theta, 360.0);
+  } else {
+    const double facing = heading_to(x, y, carrot_x, carrot_y) + (m_.reverse ? 180 : 0);
+    steer = std::remainder(facing - theta, 360.0);
+  }
+
+  // How far ahead of the robot the point is (negative = behind). Mid-path, the rest of the path counts too.
+  const double along = dist * std::cos((heading_to(x, y, aim_x, aim_y) - theta) * DEG) + dir * remaining;
+  error = along;  // mid-path this never settles: motion_step only lets the last point end the move
+
+  double cap = m_.speed;
+  if (slew_ > 0) {
+    m_.ramp = std::min(m_.speed, m_.ramp + slew_);
+    cap = m_.ramp;
+  }
+  double forward = std::clamp(pid_[index(Move::Drive)].update(along), -cap, cap);
+  if (!m_.close) forward *= std::max(0.0, std::cos(steer * DEG));  // slow down while pointing the wrong way
+  const double turn = std::clamp(pid_[index(Move::Heading)].update(steer), -static_cast<double>(m_.speed),
+                                 static_cast<double>(m_.speed));
+  left = auto_output(forward, ks_drive_, m_.speed) + turn;
+  right = auto_output(forward, ks_drive_, m_.speed) - turn;
+  heading_target_ = m_.close ? m_.locked_heading : theta;  // the next drive() holds where this one ended
+  return true;
+}
+
 double Drive::auto_output(double out, double ks, double cap) {
   if (ks > 0.0 && std::isfinite(out) && std::fabs(out) >= drive_settings::KS_MIN_OUTPUT) {
     const double size = std::fabs(out);
@@ -460,7 +616,13 @@ void Drive::motion_step() {
   double error = 0, left = 0, right = 0;
   Exit e;
   double stall_step = drive_settings::STALL_DEGREES;
-  if (m_.mode == Mode::Drive) {
+  bool can_settle = true;
+  if (m_.mode == Mode::Point || m_.mode == Mode::Path) {
+    e = exit_[index(Move::Drive)];
+    stall_step = drive_settings::STALL_INCHES;
+    point_step(error, left, right);
+    can_settle = m_.mode == Mode::Point || m_.path_index >= m_.path_count;
+  } else if (m_.mode == Mode::Drive) {
     e = exit_[index(Move::Drive)];
     stall_step = drive_settings::STALL_INCHES;
     error = m_.target - travel_;
@@ -507,8 +669,8 @@ void Drive::motion_step() {
     timer = size < limit ? timer + LOOP_MS : 0;
     return timer >= needed;
   };
-  if (window(e.small_error, e.small_ms, m_.small_ms)) return finish(Ended::Small);
-  if (window(e.big_error, e.big_ms, m_.big_ms)) return finish(Ended::Big);
+  if (can_settle && window(e.small_error, e.small_ms, m_.small_ms)) return finish(Ended::Small);
+  if (can_settle && window(e.big_error, e.big_ms, m_.big_ms)) return finish(Ended::Big);
   if (e.stall_ms > 0 && elapsed > drive_settings::STALL_GRACE_MS) {
     m_.stall_ms = std::fabs(error - m_.last_error) < stall_step ? m_.stall_ms + LOOP_MS : 0;
     if (m_.stall_ms >= e.stall_ms) return finish(Ended::Stall);
