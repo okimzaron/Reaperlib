@@ -164,9 +164,9 @@ inline Fix measure(const localization::Config& c, const Pose& expected, const st
     const auto& m = c.sensors[i];
     const double d = readings[i] * m.scale;
     if (!m.port || !std::isfinite(d) || d < 1.5 || d > c.max_range) continue;
-    double unused = 0;
-    if (!reaper_rw::distanceResetPosition(expected.x, expected.y, expected.theta, m.x, m.y, m.angle, d, half,
-                                          c.max_angle, c.corner_margin, unused))
+    if (reaper::walls::fix(expected.x, expected.y, expected.theta, m.x, m.y, m.angle, d, half, c.max_angle,
+                           c.corner_margin)
+            .axis == reaper::walls::Axis::None)
       continue;  // aimed into a corner or at a steep angle
     if (localization::beam_blocked(c.field_map, half, expected.x, expected.y, expected.theta, m.x, m.y, m.angle))
       continue;  // a mapped field element sits in front of that wall
