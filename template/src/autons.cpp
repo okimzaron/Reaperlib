@@ -17,6 +17,7 @@ void default_constants() {
 
   // Drives ramp up by this much power every 10 ms (stops wheelies and wheel spin). 0 = off.
   chassis.slew_set(8.0);
+  chassis.odom_set(7.0, 0.6, 6.0);  // path look-ahead (in), drive_to curve (0-1), straight-in radius (in)
 
   // Feedforward: kS for drives, kS for turns/swings. 0, 0 = off. Measure with feedforward::measure().
   // Battery compensation: only turn on if feedforward::measure() shows kV rising on a tired battery.

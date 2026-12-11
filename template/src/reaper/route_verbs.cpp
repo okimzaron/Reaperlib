@@ -53,4 +53,85 @@ void push(Time time, int power) {
 
 void pause(Time time) { pros::delay(ms(time)); }
 
+// ---- Field moves ----
+namespace {
+void field(Length x, Length y, double& fx, double& fy) {
+  double h = 0;
+  fx = x.in();
+  fy = y.in();
+  alliance::pose(fx, fy, h);
+}
+double field_heading(Angle a) {
+  double x = 0, y = 0, h = a.deg();
+  alliance::pose(x, y, h);
+  return h;
+}
+void point(Length x, Length y, bool has_heading, Angle heading, bool reverse, int speed, Time timeout) {
+  double fx, fy;
+  field(x, y, fx, fy);
+  if (has_heading)
+    chassis.move_drive_to_pose(fx, fy, field_heading(heading), speed, reverse, ms(timeout));
+  else
+    chassis.move_drive_to(fx, fy, speed, reverse, ms(timeout));
+  chassis.wait();
+}
+void follow(std::initializer_list<Spot> spots, bool reverse, int speed, Time timeout) {
+  std::vector<Point> points;
+  points.reserve(spots.size());
+  for (const auto& s : spots) {
+    double fx, fy;
+    field(s.x, s.y, fx, fy);
+    points.push_back({fx, fy});
+  }
+  chassis.move_path(points, speed, reverse, ms(timeout));
+  chassis.wait();
+}
+void claw_motor(int sign) {
+  const std::uint32_t until = pros::millis() + settings::CLAW_MS;
+  while (pros::millis() < until) {
+    lift::claw_driver_update(sign * settings::CLAW_POWER);
+    pros::delay(20);
+  }
+  lift::claw_driver_update(0);
+}
+}  // namespace
+
+void drive_to(Length x, Length y, int speed, Time timeout) { point(x, y, false, Angle{0}, false, speed, timeout); }
+void drive_to(Length x, Length y, Angle heading, int speed, Time timeout) {
+  point(x, y, true, heading, false, speed, timeout);
+}
+void back_to(Length x, Length y, int speed, Time timeout) { point(x, y, false, Angle{0}, true, speed, timeout); }
+void back_to(Length x, Length y, Angle heading, int speed, Time timeout) {
+  point(x, y, true, heading, true, speed, timeout);
+}
+
+void face(Length x, Length y, int speed, Time timeout) {
+  double fx, fy;
+  field(x, y, fx, fy);
+  chassis.move_turn_to_point(fx, fy, speed, false, ms(timeout));
+  chassis.wait();
+}
+void face_back(Length x, Length y, int speed, Time timeout) {
+  double fx, fy;
+  field(x, y, fx, fy);
+  chassis.move_turn_to_point(fx, fy, speed, true, ms(timeout));
+  chassis.wait();
+}
+
+void path(std::initializer_list<Spot> spots, int speed, Time timeout) { follow(spots, false, speed, timeout); }
+void path_back(std::initializer_list<Spot> spots, int speed, Time timeout) { follow(spots, true, speed, timeout); }
+
+// ---- Mechanisms ----
+bool lift_to(const char* preset) { return preset && lift::move_to(std::string(preset)); }
+bool lift_wait() { return lift::wait_until_settled(settings::LIFT_WAIT_MS); }
+
+void claw_close() {
+  if (robot.claw_piston) robot.claw_piston->set(true);
+  if (RobotHardware::CLAW_PORT) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? 1 : -1);
+}
+void claw_open() {
+  if (robot.claw_piston) robot.claw_piston->set(false);
+  if (RobotHardware::CLAW_PORT) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? -1 : 1);
+}
+
 }  // namespace reaper::verbs

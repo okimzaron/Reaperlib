@@ -2,6 +2,7 @@
 
 // [Reaper] Route verbs: what a route is written in. drive(24_in); turn_to(90_deg); swing_left(45_deg);
 #include <functional>
+#include <initializer_list>
 
 #include "reaper/drive.hpp"
 #include "reaper/units.hpp"
@@ -14,6 +15,9 @@ inline constexpr int DRIVE_SPEED = 110;  // default top speed for drives (0-127)
 inline constexpr int TURN_SPEED = 90;    // turns
 inline constexpr int SWING_SPEED = 90;   // swings
 inline constexpr int PUSH_POWER = 50;    // push()
+inline constexpr int CLAW_MS = 250;      // motor claw only: how long claw_close / claw_open run the motor
+inline constexpr int CLAW_POWER = 127;   // motor claw only
+inline constexpr int LIFT_WAIT_MS = 2500;  // longest lift_wait() waits
 }  // namespace reaper::verbs::settings
 
 // ============================================================================================================
@@ -35,6 +39,19 @@ inline constexpr int PUSH_POWER = 50;    // push()
 //   swing_right(0_deg);
 //   push(250_ms);                             drive into something at raw power (lines up on goals / walls)
 //   pause(200_ms);
+//
+// Field moves (use odometry; x / y are field inches, set start_at first):
+//   drive_to(24_in, 48_in);                   drive to that spot, turning on the way
+//   drive_to(24_in, 48_in, 90_deg);           ... and arrive facing 90 (curves in)
+//   back_to(0_in, 24_in);                     same, driving backwards
+//   face(24_in, 48_in);                       turn to look at that spot (face_back: back of the robot)
+//   path({{0_in, 24_in}, {24_in, 48_in}, {48_in, 48_in}});   drive through each spot without stopping
+//   path_back({...});
+//
+// Mechanisms:
+//   lift_to("High");                          start the lift moving to a preset (lift.hpp); doesn't wait
+//   lift_wait();                              wait for the lift to get there
+//   claw_close();  claw_open();               piston claw fires; motor claw runs CLAW_MS
 namespace reaper::verbs {
 
 void start_at(Length x, Length y, Angle heading);
@@ -52,6 +69,23 @@ void swing_right(Angle heading, int speed = settings::SWING_SPEED, Time timeout 
 void push(Time time, int power = settings::PUSH_POWER);
 void pause(Time time);
 
+struct Spot {
+  Length x, y;
+};
+void drive_to(Length x, Length y, int speed = settings::DRIVE_SPEED, Time timeout = Time{0});
+void drive_to(Length x, Length y, Angle heading, int speed = settings::DRIVE_SPEED, Time timeout = Time{0});
+void back_to(Length x, Length y, int speed = settings::DRIVE_SPEED, Time timeout = Time{0});
+void back_to(Length x, Length y, Angle heading, int speed = settings::DRIVE_SPEED, Time timeout = Time{0});
+void face(Length x, Length y, int speed = settings::TURN_SPEED, Time timeout = Time{0});
+void face_back(Length x, Length y, int speed = settings::TURN_SPEED, Time timeout = Time{0});
+void path(std::initializer_list<Spot> spots, int speed = settings::DRIVE_SPEED, Time timeout = Time{0});
+void path_back(std::initializer_list<Spot> spots, int speed = settings::DRIVE_SPEED, Time timeout = Time{0});
+
+bool lift_to(const char* preset);
+bool lift_wait();
+void claw_close();
+void claw_open();
+
 }  // namespace reaper::verbs
 
 // ============================================================================================================
@@ -62,5 +96,8 @@ void pause(Time time);
 // rest of the drive. The action should be quick (fire a piston, start the lift); a slow action delays only
 // the check that follows it, never the drive, which keeps going in the background.
 // push() hands the motors raw power for the time given, then stops; the next verb takes over normally.
+// Field moves flip x / y / heading for blue the same way start_at does, so one route works on both sides.
+// lift_to only starts the lift: it moves on its own task while the route keeps driving. A motor claw is
+// powered through lift.hpp (the lift task owns that motor), so it can't fight the driver or a sequence.
 // turn_by() adds to the heading the last move aimed for, not the heading the robot happens to be at, so a
 // turn that lands 1 deg short doesn't make every later turn 1 deg off too.

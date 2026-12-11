@@ -29,6 +29,7 @@ inline constexpr double STALL_INCHES = 0.01;    // less progress than this per l
 inline constexpr double STALL_DEGREES = 0.05;
 inline constexpr double KS_MIN_OUTPUT = 1.0;    // below this a move is holding, so no kS is added
 inline constexpr double MAX_BATTERY_BOOST = 1.25;
+inline constexpr int MAX_PATH_POINTS = 32;      // longest path() a route can give
 }  // namespace drive_settings
 }  // namespace reaper
 
@@ -42,6 +43,9 @@ namespace reaper {
 // clockwise from +Y. theta keeps counting past 360 (it isn't wrapped).
 struct Pose {
   double x = 0, y = 0, theta = 0;
+};
+struct Point {  // a spot on the field, inches
+  double x = 0, y = 0;
 };
 
 enum class Move { Drive, Heading, Turn, Swing };  // which PID / exit setting
@@ -151,6 +155,9 @@ class Drive {
   void slew_set(double power_per_loop);  // drives ramp up by this much power per 10 ms. 0 = off
   void feedforward_set(double ks_drive, double ks_turn);  // power added to get moving (0 = off)
   void battery_compensation_set(bool on, double nominal_volts = 12.0);
+  // Point moves: how far ahead path() aims (in), how hard drive_to with a heading curves (0-1, higher =
+  // wider curve), and how close to the point the robot stops steering and just drives in (in).
+  void odom_set(double look_ahead, double curve_lead, double end_radius);
 
   // ---- Moves: each starts and returns at once. wait() blocks until it ends ----
   void move_drive(double inches, int speed, int timeout_ms = 0, bool hold_heading = true);
@@ -158,6 +165,12 @@ class Drive {
   void move_turn_by(double degrees, int speed, int timeout_ms = 0);  // from the current heading target
   void move_swing(Swing side, double heading, int speed, int timeout_ms = 0);
   void move_raw(double left, double right);  // this power until the next move or cancel()
+  // Point moves use odometry. reverse = drive there backwards.
+  void move_drive_to(double x, double y, int speed, bool reverse = false, int timeout_ms = 0);
+  void move_drive_to_pose(double x, double y, double heading, int speed, bool reverse = false, int timeout_ms = 0);
+  void move_turn_to_point(double x, double y, int speed, bool reverse = false, int timeout_ms = 0);
+  void move_path(const std::vector<Point>& points, int speed, bool reverse = false, int timeout_ms = 0);
+  int path_point();  // how many points of the current (or last) path the robot has passed
   Ended wait();
   bool wait_until(double progress);  // inches / degrees into the move. false if the move ended first
   double progress();                 // how far into the current move, in its own direction
@@ -166,7 +179,7 @@ class Drive {
   Ended last_end();
 
  private:
-  enum class Mode { Idle, Drive, Turn, Swing, Raw };
+  enum class Mode { Idle, Drive, Turn, Swing, Raw, Point, Path };
   struct Motion {
     Mode mode = Mode::Idle;
     double target = 0, start = 0;  // drive: centre travel in inches. turn/swing: heading in degrees
@@ -179,6 +192,11 @@ class Drive {
     std::uint32_t started = 0;
     int small_ms = 0, big_ms = 0, stall_ms = 0;
     double last_error = 0;
+    // Point and path moves
+    double tx = 0, ty = 0, final_heading = 0, locked_heading = 0;
+    bool has_heading = false, reverse = false, close = false;
+    std::array<Point, drive_settings::MAX_PATH_POINTS> path{};
+    int path_count = 0, path_index = 0;
   };
 
   void loop();
@@ -187,6 +205,8 @@ class Drive {
   void finish(Ended why);
   double auto_output(double out, double ks, double cap);
   void begin(Mode mode, double target, int speed, int timeout_ms);
+  void begin_point(double x, double y, int speed, bool reverse, int timeout_ms);
+  bool point_step(double& error, double& left, double& right);
   double side_inches(std::vector<pros::Motor>& motors, const std::vector<double>& ratio);
 
   std::vector<pros::Motor> left_, right_;
@@ -218,6 +238,7 @@ class Drive {
   PID pid_[4];
   Exit exit_[4];
   double slew_ = 0, ks_drive_ = 0, ks_turn_ = 0, nominal_volts_ = 12.0, battery_volts_ = 0;
+  double look_ahead_ = 7.0, lead_ = 0.6, end_radius_ = 6.0;
   bool battery_on_ = false;
   Motion m_;
   Ended last_end_ = Ended::None;
@@ -241,6 +262,12 @@ class Drive {
 // heading PID steering towards the heading target. A turn runs the turn PID on heading error, a swing the
 // swing PID with the other side held still. Each loop the move checks its exit: close enough for long
 // enough (small, then big), not moving (stall), or out of time. Then the motors stop and wait() returns.
+//
+// drive_to steers at the point with the heading PID while the drive PID works on how far ahead of the robot
+// the point is, and slows down while it's pointing the wrong way. Inside end_radius it stops steering at
+// the point (which would spin it in circles) and drives straight in. With a heading it aims at a "carrot"
+// behind the point instead (boomerang), so it curves in and arrives facing that way. path() aims at the spot
+// look_ahead inches further along the path (pure pursuit) and finishes like drive_to on the last point.
 //
 // kS (feedforward) is added to any output that's actually trying to move, never beyond the move's speed,
 // so only the slow start and the final approach change. Battery compensation scales the output up a little
