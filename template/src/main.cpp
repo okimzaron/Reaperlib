@@ -111,7 +111,7 @@ void initialize() {
   const bool imu_ok = chassis.initialize();  // calibrates the IMU (about 2 s) while the splash plays
 
   // VMP stage 1 only observes. All-zero assignments leave monitoring disabled.
-  if (!vmp::start(RobotHardware::vmp_ports(), RobotHardware::VMP_CONSOLE_CSV))
+  if (!vmp::start(RobotHardware::vmp_ports(), hardware.VMP_CONSOLE_CSV))
     printf("[VMP] Invalid/duplicate ports or monitoring already started.\n");
 
   if (!localization::start(chassis, RobotHardware::localization_config()))
@@ -119,7 +119,7 @@ void initialize() {
   if (!start_check::start(RobotHardware::localization_config()))  // [Reaper] start-position check
     printf("[Reaper] Start-position check could not start.\n");
   if (!slip::start(chassis))  // [Reaper] slip detection (settings at the top of slip.hpp)
-    printf("[Slip] Off: needs a tracking wheel or DRIVE_TRACK_WIDTH in robot_hardware.hpp to compare against.\n");
+    printf("[Slip] Off: needs a tracking wheel or TRACK_WIDTH in robot_hardware.hpp to compare against.\n");
 
   reaper_splash::finish();  // non-blocking; never starts an additional animation
 

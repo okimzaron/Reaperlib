@@ -25,7 +25,7 @@ Limits limits() {
   l.hold_power = S::HOLD_POWER;
   l.close_max_ms = S::CLOSE_MAX_MS;
   l.stall_rpm = S::STALL_RPM;
-  if (RobotHardware::CLAW_PORT == 0) {  // piston-only claw: no stall to wait for, it is closed the moment it fires
+  if (hardware.CLAW_MOTOR == 0) {  // piston-only claw: no stall to wait for, it is closed the moment it fires
     l.close_max_ms = 0;
     l.close_power = 1;
     l.hold_power = 1;
@@ -40,12 +40,12 @@ std::atomic<bool> on{S::ENABLED};
 std::atomic<State> shown{State::Off};
 }  // namespace
 
-bool available() { return S::ENABLED && RobotHardware::CLAW_DISTANCE_PORT != 0; }
+bool available() { return S::ENABLED && hardware.CLAW_DISTANCE != 0; }
 bool enabled() { return available() && on.load(); }
 State state() { return shown.load(); }
 
 double distance_mm() {
-  const int port = RobotHardware::CLAW_DISTANCE_PORT;
+  const int port = hardware.CLAW_DISTANCE;
   if (port < 1 || port > 21) return -1;
   const auto mm = pros::c::distance_get(port);
   if (mm == PROS_ERR || mm <= 0 || mm > 2000) return -1;  // 9999 = nothing in range
@@ -86,7 +86,7 @@ int power_for(bool forward_held, bool reverse_held) {
   Input in;
   in.now = pros::millis();
   in.distance_mm = distance_mm();
-  in.claw_rpm = RobotHardware::CLAW_PORT ? claw.get_actual_velocity() : 0;
+  in.claw_rpm = hardware.CLAW_MOTOR ? claw.get_actual_velocity() : 0;
   // Reverse wins if both are held, as before.
   in.open_held = S::CLOSE_IS_FORWARD ? reverse_held : forward_held;
   in.close_held = !in.open_held && (S::CLOSE_IS_FORWARD ? forward_held : reverse_held);
@@ -117,7 +117,7 @@ void driver_update(bool forward_held, bool reverse_held, bool toggle_pressed) {
     reverse_held = reverse_held || !forward;
   }
   const int power = power_for(forward_held, reverse_held);
-  if (RobotHardware::CLAW_PORT != 0) lift::claw_driver_update(power);
+  if (hardware.CLAW_MOTOR != 0) lift::claw_driver_update(power);
   // A piston keeps its last state: + (towards close) closes, - opens, 0 leaves it where it is.
   if (robot.claw_piston && power != 0) {
     const bool close = power * SIGN > 0;

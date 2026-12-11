@@ -46,8 +46,8 @@ enum class State {
   WaitClear,  // driver opened: won't grab again until the object has left the sensor
 };
 
-/// Call once per driver loop with the claw buttons. Drives the motor claw (CLAW_PORT) and / or the
-/// pneumatic claw (CLAW_PISTON_PORT). With no clamp sensor the buttons work the claw directly.
+/// Call once per driver loop with the claw buttons. Drives the motor claw (CLAW_MOTOR) and / or the
+/// pneumatic claw (CLAW_PISTON). With no clamp sensor the buttons work the claw directly.
 /// toggle_pressed (CLAW, once per press) opens a closed piston claw and closes an open one.
 void driver_update(bool forward_held, bool reverse_held, bool toggle_pressed = false);
 

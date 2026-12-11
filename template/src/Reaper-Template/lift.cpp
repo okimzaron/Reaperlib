@@ -233,7 +233,7 @@ void run(void*) {
     if (sequence.status.state == SequenceState::Running &&
         (*steps)[sequence.status.step].type == StepType::Claw && !claw.is_installed())
       finish(SequenceState::Fault, height);
-    if (RobotHardware::CLAW_PORT)
+    if (hardware.CLAW_MOTOR)
       claw.move(claw_power);
     controller.status.encoder_difference = std::abs(left - right);
     controller.status.command_id = seen;
@@ -263,8 +263,8 @@ const char* startup_message() {
 namespace {
 bool fail_start(const char* message) {
   startup_error.store(message);
-  printf("[Lift] %s (configured motor ports %d, %d)\n", message, RobotHardware::LIFT_LEFT_PORT,
-         RobotHardware::LIFT_RIGHT_PORT);
+  printf("[Lift] %s (configured motor ports %d, %d)\n", message, hardware.LIFT_LEFT,
+         hardware.LIFT_RIGHT);
   return false;
 }
 
@@ -284,8 +284,8 @@ const char* prepare_motor(pros::Motor& motor, double& zero, bool left) {
 bool initialize_with_attempts(int attempts) {
   if (worker)
     return true;
-  const int left = std::abs(RobotHardware::LIFT_LEFT_PORT);
-  const int right = std::abs(RobotHardware::LIFT_RIGHT_PORT);
+  const int left = std::abs(hardware.LIFT_LEFT);
+  const int right = std::abs(hardware.LIFT_RIGHT);
   if (!left && !right)
     return fail_start("L: ports off");
   if (!left || !right || left > 21 || right > 21 || left == right)
@@ -295,9 +295,9 @@ bool initialize_with_attempts(int attempts) {
   for (const auto& p : settings::presets())
     if (!presets.set(p.name, p.position, config))
       return fail_start("L: preset");
-  if (!position_source && RobotHardware::LIFT_ROTATION_PORT != 0) {
-    const int port = RobotHardware::LIFT_ROTATION_PORT;
-    const double scale = RobotHardware::LIFT_MOTOR_DEGREES_PER_SENSOR_DEGREE;
+  if (!position_source && hardware.LIFT_ROTATION != 0) {
+    const int port = hardware.LIFT_ROTATION;
+    const double scale = hardware.LIFT_SENSOR_RATIO;
     if (!RobotHardware::lift_rotation_port_available() || !std::isfinite(scale) || scale == 0)
       return fail_start("L: rot config");
     rotation = std::make_unique<pros::Rotation>(port);
@@ -324,7 +324,7 @@ bool initialize_with_attempts(int attempts) {
     if (!std::isfinite(external_zero) || std::abs(external_zero) >= 1e8)
       return fail_start("L: rot sensor");
   }
-  if (RobotHardware::CLAW_PORT)
+  if (hardware.CLAW_MOTOR)
     claw.move(0);
   worker = pros::c::task_create(run, nullptr, TASK_PRIORITY_DEFAULT, TASK_STACK_DEPTH_DEFAULT,
                                 "Reaper Mechanisms");

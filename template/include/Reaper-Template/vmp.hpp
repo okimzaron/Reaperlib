@@ -32,7 +32,7 @@ constexpr std::uint32_t LOCALIZATION_HOLDOFF_MS = 300;
 constexpr double TIP_WARN_DEG = 15.0;
 constexpr double TIP_CLEAR_DEG = 11.0;  // warning ends below this (stops it flickering on/off)
 
-// ---- Lift sway (lift IMU, LIFT_IMU_PORT) ----
+// ---- Lift sway (lift IMU, LIFT_IMU) ----
 constexpr double SWAY_GYRO_DPS = 45.0;   // rotation jitter of the lift IMU that counts as swaying
 constexpr double SWAY_CLEAR_DPS = 30.0;  // sway warning ends below this
 

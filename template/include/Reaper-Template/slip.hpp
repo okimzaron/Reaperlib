@@ -27,7 +27,7 @@ inline constexpr double MIN_IN = 0.4;
 inline constexpr double RATIO = 0.25;
 inline constexpr double STRAIGHT_DEG = 2.0;
 
-// ---- Wheels against the IMU in turns (needs DRIVE_TRACK_WIDTH in robot_hardware.hpp, wheel centre to wheel centre) --
+// ---- Wheels against the IMU in turns (needs TRACK_WIDTH in robot_hardware.hpp, wheel centre to wheel centre) --
 // A turn slipped when the wheels say the robot turned more than TURN_RATIO times what the IMU measured, by at
 // least TURN_MIN_DEG. Tank drives always scrub a little in turns; raise TURN_RATIO if normal turns get flagged.
 inline constexpr double TURN_RATIO = 1.3;
