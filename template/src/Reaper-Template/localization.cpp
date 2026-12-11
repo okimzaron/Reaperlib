@@ -1,7 +1,7 @@
 // [Reaper] Localization task, wall resets and contact resets.
 
 #include "Reaper-Template/localization.hpp"
-#include "Reaper-Template/lock.hpp"
+#include "reaper/lock.hpp"
 #include "Reaper-Template/vmp.hpp"
 #include "Reaper-Template/slip.hpp"
 #include "Reaper-Template/alliance.hpp"
@@ -14,15 +14,15 @@
 #include <vector>
 namespace localization {
 namespace {
-ez::Drive* drive = nullptr;
+reaper::Drive* drive = nullptr;
 Config config;
 std::unique_ptr<Engine> engine;
-ez::Lock<pros::Mutex> mutex;
+reaper::Lock<pros::Mutex> mutex;
 pros::Task* task = nullptr;
 std::atomic<ResetResult> last_result{ResetResult::None};
 Sample sample() {
-  const auto s = drive->localization_sample();
-  return {{s.position.x, s.position.y, s.position.theta}, s.motion_x, s.motion_y, s.epoch, s.ms, s.ready};
+  const auto s = drive->sample();
+  return {{s.pose.x, s.pose.y, s.pose.theta}, s.motion_x, s.motion_y, s.epoch, s.ms, s.ready};
 }
 double read(unsigned i) {
   const int port = config.sensors[i].port;
@@ -57,18 +57,18 @@ void run() {
     const bool recently_hit = holdoff > 0 && vmp::impact_since(pros::millis() - holdoff);
     const double slipped = slip::take_unaccounted();  // [Reaper] outside the lock: slip has its own
     {
-      ez::PlainGuard<pros::Mutex> guard(mutex);
+      reaper::PlainGuard<pros::Mutex> guard(mutex);
       engine->doubt(slipped);
       const auto s = sample();
       const auto correction = engine->update(s, readings);
       if (!recently_hit && correction.valid && (correction.x != 0 || correction.y != 0))
-        drive->localization_correct(s.epoch, correction.x, correction.y);
+        drive->correct(s.epoch, correction.x, correction.y);
     }
     pros::Task::delay_until(&wake, 10);
   }
 }
 }  // namespace
-bool start(ez::Drive& chassis, const Config& requested) {
+bool start(reaper::Drive& chassis, const Config& requested) {
   if (drive || !valid_config(requested))
     return false;
   config = requested;
@@ -84,7 +84,7 @@ bool start(ez::Drive& chassis, const Config& requested) {
 void set_pose(Pose p) {
   if (!drive || !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.theta))
     return;
-  drive->odom_xyt_set(p.x, p.y, p.theta);
+  drive->pose_set({p.x, p.y, p.theta});
 }
 Pose getPose() {
   if (!drive)
@@ -93,7 +93,7 @@ Pose getPose() {
   return s.pose;
 }
 Diagnostics diagnostics() {
-  ez::KillSafeGuard<pros::Mutex> guard(mutex);
+  reaper::KillSafeGuard<pros::Mutex> guard(mutex);
   return engine ? engine->diagnostics() : Diagnostics{};
 }
 bool lost() {
@@ -144,12 +144,12 @@ bool distance_reset(Sensor sensor, std::uint32_t average_ms) {
     reading = n % 2 ? readings[n / 2] : (readings[n / 2 - 1] + readings[n / 2]) / 2.0;  // median
   }
 
-  ez::KillSafeGuard<pros::Mutex> guard(mutex);
+  reaper::KillSafeGuard<pros::Mutex> guard(mutex);
   const auto s = sample();
   if (engine->sensor_blocked(s, sensor))
     return report(ResetResult::Blocked);
   const auto c = engine->distance_reset(s, sensor, reading);
-  if (!c.valid || !drive->localization_correct(s.epoch, c.x, c.y, true))
+  if (!c.valid || !drive->correct(s.epoch, c.x, c.y, true))
     return report(ResetResult::Refused);
   engine->reset(sample());
   return report(ResetResult::Applied);
@@ -159,7 +159,7 @@ bool distance_reset(Sensor sensor, std::uint32_t average_ms) {
 namespace {
 // Still = the drive wheels stopped and every working chassis IMU quiet (or no working IMU at all).
 bool robot_still() {
-  if (std::abs(drive->drive_velocity_left()) >= 5 || std::abs(drive->drive_velocity_right()) >= 5) return false;
+  if (std::abs(drive->left_rpm()) >= 5 || std::abs(drive->right_rpm()) >= 5) return false;
   const auto imus = vmp::snapshot();
   for (int i = 0; i < 2; ++i)  // slots 0 and 1 are the chassis IMUs; an unplugged or unused one is skipped
     if (imus[i].state == vmp::State::active) return false;
@@ -195,14 +195,17 @@ bool contact_reset(const Contact& contact, std::uint32_t settle_ms) {
   double dx = 0, dy = 0, dt = 0;
   bool too_far = false, applied = false;
   {
-    ez::KillSafeGuard<pros::Mutex> guard(mutex);
+    reaper::KillSafeGuard<pros::Mutex> guard(mutex);
     const auto s = sample();
     dx = contact.fix_x ? cx - s.pose.x : 0.0;
     dy = contact.fix_y ? cy - s.pose.y : 0.0;
     dt = contact.fix_theta ? std::remainder(ct - s.pose.theta, 360.0) : 0.0;
     too_far = std::hypot(dx, dy) > contact.max_jump || std::fabs(dt) > contact.max_turn;
-    if (!too_far && drive->localization_correct(s.epoch, dx, dy, true)) {
-      if (contact.fix_theta) drive->odom_theta_set(ct);  // also resets the IMU heading and the heading-hold target
+    if (!too_far && drive->correct(s.epoch, dx, dy, true)) {
+      if (contact.fix_theta) {  // also re-aims the IMU heading and the heading hold
+        const auto now = drive->pose();
+        drive->pose_set({now.x, now.y, ct});
+      }
       engine->reset(sample());
       applied = true;
     }

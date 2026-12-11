@@ -15,10 +15,8 @@ void test_auton_release_robot(bool cancelled) {
   if (cancelled) lift::hold_current();
   roller::stop();
   reaper::routes::running_set(false);
-  chassis.pid_targets_reset();
-  chassis.drive_mode_set(ez::DISABLE, true);
-  chassis.drive_set(0, 0);
-  chassis.drive_brake_set(test_auton_previous_brake);
+  chassis.cancel();
+  chassis.brake_set(test_auton_previous_brake);
 }
 
 void test_auton_task_fn(void*) {
@@ -38,7 +36,7 @@ void test_auton_end(bool cancelled = true) {
 void test_auton_start() {
   if (test_auton_task != nullptr) return;
   roller::stop();
-  test_auton_previous_brake = chassis.drive_brake_get();
+  test_auton_previous_brake = chassis.brake();
   test_auton_done.store(false);
   test_auton_task = pros::c::task_create(test_auton_task_fn, nullptr, TASK_PRIORITY_DEFAULT,
                                          TASK_STACK_DEPTH_DEFAULT, "Reaper Test Auton");
@@ -83,12 +81,12 @@ void vmp_drive_speed_limit() {
                                                : 127;
   if (cap < 127) {
     if (!limited) {
-      saved_cap = robot.drivetrain.driver_speed_max();
+      saved_cap = chassis.driver_speed_max();
       limited = true;
     }
-    robot.drivetrain.driver_speed_max_set(std::min(cap, saved_cap));
+    chassis.driver_speed_max_set(std::min(cap, saved_cap));
   } else if (limited) {
-    robot.drivetrain.driver_speed_max_set(saved_cap);
+    chassis.driver_speed_max_set(saved_cap);
     limited = false;
   }
 }
@@ -98,6 +96,7 @@ void vmp_drive_speed_limit() {
 // Competition entry points
 // ---------------------------------------------------------------------------------------------------------
 void initialize() {
+  reaper::scheduler_started();  // kill-safe locks may raise priority from here on (lock.hpp)
   register_routes();  // boots on Match 01: pick the route on the brain before each match
 
   motor_monitor::start();
@@ -105,13 +104,12 @@ void initialize() {
   reaper::dashboard.ui_initialize();
   reaper_splash::start();  // complete swing/strike/shatter in 3 s during calibration
   robot.configure_devices();
-  printf("[Reaper] Reaper %s (EZ-Template %s) initializing...\n", REAPER_VERSION_STRING,
-         EZ_TEMPLATE_VERSION_STRING);
+  printf("[Reaper] Reaper %s initializing...\n", REAPER_VERSION_STRING);
   lift::initialize();
 
   default_constants();
 
-  chassis.initialize(false);  // false = skip EZ's IMU loading bar (the Reaper splash replaces it)
+  const bool imu_ok = chassis.initialize();  // calibrates the IMU (about 2 s) while the splash plays
 
   // VMP stage 1 only observes. All-zero assignments leave monitoring disabled.
   if (!vmp::start(RobotHardware::vmp_ports(), RobotHardware::VMP_CONSOLE_CSV))
@@ -122,11 +120,11 @@ void initialize() {
   if (!start_check::start(RobotHardware::localization_config()))  // [Reaper] start-position check
     printf("[Reaper] Start-position check could not start.\n");
   if (!slip::start(chassis))  // [Reaper] slip detection (settings at the top of slip.hpp)
-    printf("[Slip] Off: needs a tracking wheel or chassis.drive_width_set() to compare against.\n");
+    printf("[Slip] Off: needs a tracking wheel or DRIVE_TRACK_WIDTH in robot_hardware.hpp to compare against.\n");
 
   reaper_splash::finish();  // non-blocking; never starts an additional animation
 
-  master.rumble(chassis.drive_imu_calibrated() ? "." : "---");
+  master.rumble(imu_ok ? "." : "---");
   if (!controller_ui::start()) printf("[Controller UI] Could not start display task.\n");
 }
 
@@ -140,11 +138,9 @@ void disabled() {
 void competition_initialize() {}
 
 void autonomous() {
-  chassis.pid_targets_reset();                // Resets PID targets to 0
-  chassis.drive_imu_reset();                  // Reset gyro position to 0
-  chassis.drive_sensor_reset();               // Reset drive sensors to 0
-  start_check::apply_at_auton_start();        // [Reaper] odom = the route's start pose (corrected if slightly off), else 0,0,0
-  chassis.drive_brake_set(MOTOR_BRAKE_HOLD);  // Set motors to hold. This helps autonomous consistency
+  chassis.cancel();
+  start_check::apply_at_auton_start();  // odometry = the route's start pose (corrected if slightly off), else 0,0,0
+  chassis.brake_set(MOTOR_BRAKE_HOLD);  // hold: the robot stops where each move ends
 
   lift::enable();
 
@@ -156,8 +152,8 @@ void autonomous() {
 }
 
 void opcontrol() {
-  chassis.drive_mode_set(ez::DISABLE, true);  // EZ only runs autonomous moves now; driving is Reaper's
-  robot.drivetrain.brake_set(MOTOR_BRAKE_COAST);
+  chassis.cancel();  // a move left running by autonomous must not fight the driver
+  chassis.brake_set(MOTOR_BRAKE_COAST);
   lift::enable();
 
   while (true) {
@@ -169,14 +165,14 @@ void opcontrol() {
     // While a manually launched auton is running it owns the robot. Keep looping so the test-auton
     // buttons can cancel it, but send no driver commands that would overwrite the autonomous outputs.
     if (test_auton_is_running()) {
-      pros::delay(ez::util::DELAY_TIME);
+      pros::delay(reaper::LOOP_MS);
       continue;
     }
 
     // Every button below comes from include/robot_controls.hpp -- change bindings there, not here.
     using C = RobotControls;
     vmp_drive_speed_limit();
-    C::drive(robot.drivetrain);
+    C::drive(chassis);
 
     lift::driver_update(C::held(C::LIFT_UP), C::held(C::LIFT_DOWN), C::pressed(C::LIFT_RETURN));
 
@@ -186,6 +182,6 @@ void opcontrol() {
 
     roller::driver_update(C::held(C::ROLLER_TO_COLOR));
 
-    pros::delay(ez::util::DELAY_TIME);  // This is used for timer calculations! Keep this ez::util::DELAY_TIME
+    pros::delay(reaper::LOOP_MS);
   }
 }

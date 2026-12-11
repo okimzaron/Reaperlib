@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "Reaper-Template/lock.hpp"
+#include "reaper/lock.hpp"
 #include "pros/device.h"
 #include "pros/misc.hpp"
 #include "pros/motors.h"
@@ -30,7 +30,7 @@ Thresholds thresholds;
 std::atomic<Color> target{Color::Red};
 
 // Guards request, published and published_id. Nothing inside the lock may block (see lock.hpp).
-ez::Lock<pros::Mutex> lock;
+reaper::Lock<pros::Mutex> lock;
 Request request;
 Status published;
 std::uint32_t published_id = 0;  // The request id `published` reflects.
@@ -41,14 +41,14 @@ bool motor_configured() { return config.motor_port != 0; }
 bool optical_configured() { return config.optical_port >= 1 && config.optical_port <= 21; }
 
 std::uint32_t post(Mode mode, int power = 0, std::uint32_t timeout_ms = 0) {
-  ez::KillSafeGuard<pros::Mutex> guard(lock);
+  reaper::KillSafeGuard<pros::Mutex> guard(lock);
   request = {mode, power, timeout_ms, request.id + 1};
   return request.id;
 }
 
 // Stops the roller only if nobody has sent a newer request since `id`.
 void stop_if_current(std::uint32_t id) {
-  ez::KillSafeGuard<pros::Mutex> guard(lock);
+  reaper::KillSafeGuard<pros::Mutex> guard(lock);
   if (request.id == id)
     request = {Mode::Idle, 0, 0, request.id + 1};
 }
@@ -60,7 +60,7 @@ void optical_setup() {
 }
 
 void run(void*) {
-  ez::detail::mark_scheduler_running();
+  reaper::scheduler_started();
   ColorFilter filter;
   Status s;
   s.mode = Mode::Idle;
@@ -75,7 +75,7 @@ void run(void*) {
 
     Request r;
     {
-      ez::PlainGuard<pros::Mutex> guard(lock);  // this task is never deleted
+      reaper::PlainGuard<pros::Mutex> guard(lock);  // this task is never deleted
       r = request;
     }
 
@@ -171,7 +171,7 @@ void run(void*) {
     s.power = power;
 
     {
-      ez::PlainGuard<pros::Mutex> guard(lock);
+      reaper::PlainGuard<pros::Mutex> guard(lock);
       published = s;
       published_id = handled_id;
     }
@@ -247,7 +247,7 @@ bool seek(std::uint32_t timeout_ms) {
 bool wait(std::uint32_t timeout_ms) {
   std::uint32_t expected;
   {
-    ez::KillSafeGuard<pros::Mutex> guard(lock);
+    reaper::KillSafeGuard<pros::Mutex> guard(lock);
     if (!worker || request.mode != Mode::Seek)
       return false;
     expected = request.id;
@@ -255,7 +255,7 @@ bool wait(std::uint32_t timeout_ms) {
   const std::uint32_t start = pros::millis();
   while (pros::millis() - start < timeout_ms) {
     {
-      ez::KillSafeGuard<pros::Mutex> guard(lock);
+      reaper::KillSafeGuard<pros::Mutex> guard(lock);
       if (request.id != expected)
         return false;  // replaced by another command
       if (published_id == expected && published.result != Result::Running)
@@ -283,7 +283,7 @@ void maintain_for(std::uint32_t duration_ms) {
     return;
   std::uint32_t id;
   {
-    ez::KillSafeGuard<pros::Mutex> guard(lock);
+    reaper::KillSafeGuard<pros::Mutex> guard(lock);
     id = request.id;
   }
   const std::uint32_t start = pros::millis();
@@ -295,7 +295,7 @@ void driver_update(bool held) {
   static bool was_held = false;
   static std::uint32_t driver_id = 0;
   if (held && !was_held && maintain()) {
-    ez::KillSafeGuard<pros::Mutex> guard(lock);
+    reaper::KillSafeGuard<pros::Mutex> guard(lock);
     driver_id = request.id;
   } else if (!held && was_held) {
     stop_if_current(driver_id);
@@ -304,7 +304,7 @@ void driver_update(bool held) {
 }
 
 Status status() {
-  ez::KillSafeGuard<pros::Mutex> guard(lock);
+  reaper::KillSafeGuard<pros::Mutex> guard(lock);
   return published;
 }
 

@@ -14,8 +14,8 @@ namespace feedforward {
 namespace {
 
 void power_set(double left, double right) {
-  for (auto& m : chassis.left_motors) m.move_voltage(left * (12000.0 / 127.0));
-  for (auto& m : chassis.right_motors) m.move_voltage(right * (12000.0 / 127.0));
+  for (auto& m : chassis.left_motors()) m.move_voltage(left * (12000.0 / 127.0));
+  for (auto& m : chassis.right_motors()) m.move_voltage(right * (12000.0 / 127.0));
 }
 
 void stop_and_settle(std::uint32_t ms) {
@@ -45,7 +45,7 @@ double ramp_until_moving(int sign_l, int sign_r) {
     pros::delay(10);
     double value = 0;
     if (turn) {
-      value = chassis.drive_imu_get();
+      value = chassis.imu_heading();
     } else {
       double l = 0, r = 0;
       if (!slip::wheel_travel(l, r)) return -1;
@@ -90,16 +90,16 @@ Result measure(const Options& options) {
     return result;
   }
   double l = 0, r = 0;
-  if (chassis.left_motors.empty() || chassis.right_motors.empty() || !slip::wheel_travel(l, r)) {
+  if (chassis.left_motors().empty() || chassis.right_motors().empty() || !slip::wheel_travel(l, r)) {
     printf("[FF] Refused: no drive motors could be read (check robot_hardware.hpp).\n");
     return result;
   }
   const double max_power = std::fmax(20.0, std::fmin(options.max_power, 110.0));
 
   autotune::screen::show();
-  chassis.drive_mode_set(ez::DISABLE, true);
-  const auto brake = chassis.drive_brake_get();
-  chassis.drive_brake_set(MOTOR_BRAKE_HOLD);
+  chassis.cancel();
+  const auto brake = chassis.brake();
+  chassis.brake_set(MOTOR_BRAKE_HOLD);
   result.battery_volts = pros::c::battery_get_voltage() / 1000.0;
   result.battery_percent = static_cast<int>(pros::c::battery_get_capacity());
   vmp::wait_quiet(500);
@@ -121,7 +121,7 @@ Result measure(const Options& options) {
   stop_and_settle(500);
 
   if (ks_fwd < 0 || ks_back < 0 || ks_cw < 0 || ks_ccw < 0) {
-    chassis.drive_brake_set(brake);
+    chassis.brake_set(brake);
     say("FF: failed", "never moved");
     printf("[FF] The robot didn't start moving below power 50. Check the drive motors and that it isn't blocked.\n");
     return result;
@@ -145,7 +145,7 @@ Result measure(const Options& options) {
     num += (powers[i] - result.ks_drive) * speeds[i];
     den += speeds[i] * speeds[i];
   }
-  chassis.drive_brake_set(brake);
+  chassis.brake_set(brake);
   result.kv = den > 0 ? num / den : 0;
   result.ok = result.kv > 0;
 
@@ -155,9 +155,9 @@ Result measure(const Options& options) {
   printf("[FF] kV: %.3f power per in/s  (power %.0f -> %.1f in/s, %.0f -> %.1f, %.0f -> %.1f)\n", result.kv, powers[0],
          speeds[0], powers[1], speeds[1], powers[2], speeds[2]);
   printf("[FF] Run this again on a tired battery: if kV goes up by more than ~5%%, turn on\n"
-         "[FF] chassis.drive_battery_compensation_set(true) in default_constants().\n");
+         "[FF] chassis.battery_compensation_set(true) in default_constants().\n");
   printf("[FF] Paste into default_constants() in src/autons.cpp:\n");
-  printf("chassis.drive_feedforward_set(%.1f, %.1f);\n\n", result.ks_drive, result.ks_turn);
+  printf("chassis.feedforward_set(%.1f, %.1f);\n\n", result.ks_drive, result.ks_turn);
 
   char status[16], line2[16];
   std::snprintf(status, sizeof(status), "kS %.1f/%.1f", result.ks_drive, result.ks_turn);

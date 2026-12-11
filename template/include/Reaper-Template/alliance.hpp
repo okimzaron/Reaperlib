@@ -2,7 +2,7 @@
 
 // [Reaper] Alliance.
 #include "Reaper-Template/roller.hpp"
-#include "Reaper-Template/util.hpp"
+#include "reaper/drive.hpp"
 
 // ============================================================================================================
 // 1. SETTINGS (yours to edit)
@@ -15,8 +15,8 @@ namespace alliance {
 //               unchanged from blue's matching start: every drive, turn and swing is the same from the
 //               robot's point of view. Nothing gets flipped.
 //   MIRROR_X    blue's half is red's half mirrored left <-> right (across the line from the middle of the
-//               bottom wall to the middle of the top wall). Wrap field numbers in alliance::x(),
-//               alliance::heading() and alliance::swing() so they flip when blue is picked.
+//               bottom wall to the middle of the top wall). The route verbs flip headings, swings and
+//               start_at() for you; wrap any other field numbers in alliance::x() / alliance::y().
 //   MIRROR_Y    blue's half is red's half mirrored top <-> bottom. Same helpers, flipped the other way.
 enum class Symmetry { ROTATE_180, MIRROR_X, MIRROR_Y };
 inline constexpr Symmetry FIELD_SYMMETRY = Symmetry::ROTATE_180;
@@ -40,7 +40,7 @@ double y(double red_y);
 double heading(double red_heading);
 
 // Swing side written for red. A mirrored field swaps left and right swings.
-ez::e_swing swing(ez::e_swing red_side);
+reaper::Swing swing(reaper::Swing red_side);
 
 // A whole pose written for red.
 void pose(double& x, double& y, double& heading);
@@ -66,9 +66,9 @@ inline double heading(double red_heading) {
   return FIELD_SYMMETRY == Symmetry::MIRROR_X ? -red_heading : 180.0 - red_heading;
 }
 
-inline ez::e_swing swing(ez::e_swing red_side) {
+inline reaper::Swing swing(reaper::Swing red_side) {
   if (!flipped()) return red_side;
-  return red_side == ez::LEFT_SWING ? ez::RIGHT_SWING : ez::LEFT_SWING;
+  return red_side == reaper::Swing::Left ? reaper::Swing::Right : reaper::Swing::Left;
 }
 
 inline void pose(double& px, double& py, double& ph) {

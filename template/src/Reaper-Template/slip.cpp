@@ -7,39 +7,20 @@
 #include <cstdio>
 
 #include "main.h"
-#include "Reaper-Template/lock.hpp"
+#include "reaper/lock.hpp"
 
 namespace slip {
 namespace {
 namespace st = settings;
 
-ez::Drive* drive = nullptr;
+reaper::Drive* drive = nullptr;
 pros::task_t worker = nullptr;
-ez::Lock<pros::Mutex> mutex;
+reaper::Lock<pros::Mutex> mutex;
 Event last_event;
 std::atomic<unsigned> events{0};
 std::atomic<std::uint32_t> last_ms{0};
 double unaccounted = 0;  // under mutex
 
-// Motor encoder counts per inch of wheel travel. EZ reads the drive motors in counts, 50 per rev at 3600 rpm
-// before gearing, so with the effective wheel RPM: counts per wheel rev = 50 * 3600 / rpm.
-double counts_per_inch() {
-  return (50.0 * 3600.0 / RobotHardware::DRIVE_WHEEL_RPM) / (RobotHardware::DRIVE_WHEEL_DIAMETER * M_PI);
-}
-
-bool side_average(std::vector<pros::Motor>& motors, double& out) {
-  double sum = 0;
-  int n = 0;
-  for (auto& m : motors) {
-    const double p = m.get_position();
-    if (!std::isfinite(p) || p == PROS_ERR_F) continue;
-    sum += p;
-    ++n;
-  }
-  if (!n) return false;
-  out = sum / n / counts_per_inch();
-  return true;
-}
 
 bool route_running() {
   return pros::competition::is_autonomous() || reaper::routes::running();
@@ -57,20 +38,20 @@ void run(void*) {
     Input in;
     in.ms = pros::millis();
     if (wheel_travel(in.motor_left, in.motor_right)) {
-      if (auto* t = drive->odom_tracker_left) {
+      if (auto* t = drive->left_tracker()) {
         in.tracker_left = true;
-        in.track_left = t->get();
+        in.track_left = t->inches();
       }
-      if (auto* t = drive->odom_tracker_right) {
+      if (auto* t = drive->right_tracker()) {
         in.tracker_right = true;
-        in.track_right = t->get();
+        in.track_right = t->inches();
       }
-      in.imu_deg = drive->drive_imu_get();
-      in.width = drive->drive_width_get();
+      in.imu_deg = drive->imu_heading();
+      in.width = drive->track_width();
       const Event e = detector.update(in, lim);
       if (e.kind != Kind::None) {
         {
-          ez::KillSafeGuard<pros::Mutex> guard(mutex);
+          reaper::KillSafeGuard<pros::Mutex> guard(mutex);
           last_event = e;
           unaccounted += e.inches;  // handed to localization, which widens its uncertainty by this much
         }
@@ -99,15 +80,15 @@ void run(void*) {
 
 bool wheel_travel(double& left, double& right) {
   if (!drive) return false;
-  return side_average(drive->left_motors, left) && side_average(drive->right_motors, right);
+  return drive->motor_travel(left, right);
 }
 
-bool start(ez::Drive& chassis) {
+bool start(reaper::Drive& chassis) {
   if (worker) return true;
   if (!st::ENABLED) return false;
   drive = &chassis;
   // Nothing to compare the motors against: no tracking wheel and no drive width.
-  if (!chassis.odom_tracker_left && !chassis.odom_tracker_right && chassis.drive_width_get() <= 0) return false;
+  if (!chassis.left_tracker() && !chassis.right_tracker() && chassis.track_width() <= 0) return false;
   worker = pros::c::task_create(run, nullptr, TASK_PRIORITY_DEFAULT, TASK_STACK_DEPTH_DEFAULT, "Reaper Slip");
   return worker != nullptr;
 }
@@ -120,7 +101,7 @@ bool slipping() {
 }
 
 Event last() {
-  ez::KillSafeGuard<pros::Mutex> guard(mutex);
+  reaper::KillSafeGuard<pros::Mutex> guard(mutex);
   return last_event;
 }
 
@@ -128,7 +109,7 @@ unsigned count() { return events.load(); }
 void count_reset() { events.store(0); }
 
 double take_unaccounted() {
-  ez::KillSafeGuard<pros::Mutex> guard(mutex);
+  reaper::KillSafeGuard<pros::Mutex> guard(mutex);
   const double out = unaccounted;
   unaccounted = 0;
   return out;

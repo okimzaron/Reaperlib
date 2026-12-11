@@ -31,18 +31,18 @@ namespace {
 // ---------------------------------------------------------------------------------------------------------
 struct Motion {
   const char* name;          // "turn"
-  const char* setter;        // "pid_turn_constants_set", for the line printed at the end
+  const char* setter;        // "Turn", for the reaper::Move in the line printed at the end
   const char* unit;          // "in", "deg", "mV"
   double distance, overshoot, kp_max, kp_seed, good_enough;
   int timeout_ms;
   bool magnitude;            // heading: score the size of the reading, there is no target to reach
-  void (*set)(const ez::PID::Constants& c);
-  ez::PID::Constants (*get)();
+  void (*set)(const reaper::PID::Gains& c);
+  reaper::PID::Gains (*get)();
   double (*read)();
   void (*move)(double target, double relative, int speed);  // target = start + relative (absolute reading)
 };
 
-ez::e_swing swing_side = ez::LEFT_SWING;
+reaper::Swing swing_side = reaper::Swing::Left;
 
 double average_voltage(std::vector<pros::Motor>& motors) {
   if (motors.empty()) return 0;
@@ -52,32 +52,32 @@ double average_voltage(std::vector<pros::Motor>& motors) {
 }
 
 const Motion DRIVE_MOTION = {
-    "drive", "pid_drive_constants_set", "in", 24, 0.5, 60, 2, 1.0, 4000, false,
-    [](const ez::PID::Constants& c) { chassis.pid_drive_constants_set(c.kp, c.ki, c.kd, c.start_i); },
-    [] { return chassis.pid_drive_constants_get(); },
-    [] { return (chassis.drive_sensor_left() + chassis.drive_sensor_right()) / 2.0; },
-    [](double, double relative, int speed) { chassis.pid_drive_set(relative, speed); }};
+    "drive", "Drive", "in", 24, 0.5, 60, 2, 1.0, 4000, false,
+    [](const reaper::PID::Gains& c) { chassis.gains_set(reaper::Move::Drive, c); },
+    [] { return chassis.gains(reaper::Move::Drive); },
+    [] { return (chassis.left_inches() + chassis.right_inches()) / 2.0; },
+    [](double, double relative, int speed) { chassis.move_drive(relative, speed); }};
 
 const Motion HEADING_MOTION = {
-    "heading", "pid_heading_constants_set", "mV", 48, 3000, 40, 1, 0, 8000, true,
-    [](const ez::PID::Constants& c) { chassis.pid_heading_constants_set(c.kp, c.ki, c.kd, c.start_i); },
-    [] { return chassis.pid_heading_constants_get(); },
-    [] { return average_voltage(chassis.left_motors) - average_voltage(chassis.right_motors); },
-    [](double, double relative, int speed) { chassis.pid_drive_set(relative, speed, false, true); }};
+    "heading", "Heading", "mV", 48, 3000, 40, 1, 0, 8000, true,
+    [](const reaper::PID::Gains& c) { chassis.gains_set(reaper::Move::Heading, c); },
+    [] { return chassis.gains(reaper::Move::Heading); },
+    [] { return average_voltage(chassis.left_motors()) - average_voltage(chassis.right_motors()); },
+    [](double, double relative, int speed) { chassis.move_drive(relative, speed, 0, true); }};
 
 const Motion TURN_MOTION = {
-    "turn", "pid_turn_constants_set", "deg", 90, 2, 20, 0.5, 1.0, 3000, false,
-    [](const ez::PID::Constants& c) { chassis.pid_turn_constants_set(c.kp, c.ki, c.kd, c.start_i); },
-    [] { return chassis.pid_turn_constants_get(); },
-    [] { return chassis.drive_imu_get(); },
-    [](double target, double, int speed) { chassis.pid_turn_set(target, speed); }};
+    "turn", "Turn", "deg", 90, 2, 20, 0.5, 1.0, 3000, false,
+    [](const reaper::PID::Gains& c) { chassis.gains_set(reaper::Move::Turn, c); },
+    [] { return chassis.gains(reaper::Move::Turn); },
+    [] { return chassis.heading(); },
+    [](double target, double, int speed) { chassis.move_turn_to(target, speed); }};
 
 const Motion SWING_MOTION = {
-    "swing", "pid_swing_constants_set", "deg", 90, 2, 30, 1, 1.5, 3000, false,
-    [](const ez::PID::Constants& c) { chassis.pid_swing_constants_set(c.kp, c.ki, c.kd, c.start_i); },
-    [] { return chassis.pid_swing_constants_get(); },
-    [] { return chassis.drive_imu_get(); },
-    [](double target, double, int speed) { chassis.pid_swing_set(swing_side, target, speed); }};
+    "swing", "Swing", "deg", 90, 2, 30, 1, 1.5, 3000, false,
+    [](const reaper::PID::Gains& c) { chassis.gains_set(reaper::Move::Swing, c); },
+    [] { return chassis.gains(reaper::Move::Swing); },
+    [] { return chassis.heading(); },
+    [](double target, double, int speed) { chassis.move_swing(swing_side, target, speed); }};
 
 // ---------------------------------------------------------------------------------------------------------
 // Sampler: a background task that watches each run every 10 ms
@@ -119,11 +119,11 @@ void sampler_loop(void*) {
         sampler.side = side;
       }
       if (++sampler.tick % 2 == 0) screen::sample(plot);
-      // A run that never settles (a kP that oscillates forever) would hold pid_wait() up. Disabling the drive
-      // makes pid_wait() return, and the run counts as unstable.
+      // A run that never settles (a kP that oscillates forever) would hold wait() up. Cancelling the move
+      // makes wait() return, and the run counts as unstable.
       if (!sampler.timed_out.load() && pros::millis() - sampler.t0 > sampler.timeout_ms) {
         sampler.timed_out.store(true);
-        chassis.drive_mode_set(ez::DISABLE, true);
+        chassis.cancel();
       }
       sampler.busy.store(false);
     }
@@ -137,7 +137,7 @@ void sampler_loop(void*) {
 std::atomic<bool> tuning{false};
 Motion motion_copy{};                 // static, not on the tuner's stack: cancel() runs after that task is deleted
 const Motion* current = nullptr;
-ez::PID::Constants saved{};  // constants from before the tune, put back if it is cancelled
+reaper::PID::Gains saved{};  // constants from before the tune, put back if it is cancelled
 int run_count = 0;
 const char* step_text = "";
 
@@ -169,7 +169,7 @@ void show_status(double kp, double kd, const Run* last) {
 
 // Parks the drive and waits for the robot to stop (vmp::wait_quiet returns at once when there is no IMU).
 void park() {
-  chassis.drive_mode_set(ez::DISABLE, true);
+  chassis.cancel();
   pros::delay(80);
   vmp::wait_quiet(500);
 }
@@ -200,10 +200,10 @@ Run probe(const Motion& m, double kp, double kd, double sign, int speed) {
   sampler.active.store(true);
 
   m.move(sampler.target, sign * m.distance, speed);
-  chassis.pid_wait();
+  chassis.wait();
   Run r;
   r.wait_ms = static_cast<int>(pros::millis() - sampler.t0);
-  pros::delay(200);  // keep watching: drift after pid_wait() ends still counts
+  pros::delay(200);  // keep watching: drift after wait() ends still counts
 
   sampler.active.store(false);
   for (int i = 0; i < 30 && sampler.busy.load(); ++i) pros::delay(1);
@@ -362,7 +362,7 @@ Result tune(Motion m, const Options& o) {
     printf("[Autotune][%s] No kD stopped the overshoot at kP %.3f. Left kP at %.3f, kD 0.\n"
            "  Check for a loose wheel or a dragging mechanism, or raise `overshoot` in the Options.\n",
            m.name, kp_boosted, kp_boundary);
-    printf("  chassis.%s(%.3f, 0.0, 0.0);\n", m.setter, kp_boundary);
+    printf("  chassis.gains_set(reaper::Move::%s, {%.3f, 0.0, 0.0, 0.0});\n", m.setter, kp_boundary);
     finish_display(m, false, false, kp_boundary, 0);
     result = {false, kp_boundary, 0, 0, run_count};
     current = nullptr;
@@ -432,7 +432,7 @@ Result tune(Motion m, const Options& o) {
   m.set({best_kp, 0, best_kd, 0});
   printf("[Autotune][%s] DONE after %d runs%s. Was kP %.3f kD %.3f. Paste into default_constants():\n", m.name,
          run_count, good ? " (good enough, stopped early)" : "", saved.kp, saved.kd);
-  printf("  chassis.%s(%.3f, 0.0, %.3f);\n", m.setter, best_kp, best_kd);
+  printf("  chassis.gains_set(reaper::Move::%s, {%.3f, 0.0, %.3f, 0.0});\n", m.setter, best_kp, best_kd);
   finish_display(m, true, good, best_kp, best_kd);
   result = {true, best_kp, best_kd, best_score, run_count};
   current = nullptr;
@@ -445,7 +445,7 @@ Result tune(Motion m, const Options& o) {
 Result drive(const Options& options) { return tune(DRIVE_MOTION, options); }
 Result heading(const Options& options) { return tune(HEADING_MOTION, options); }
 Result turn(const Options& options) { return tune(TURN_MOTION, options); }
-Result swing(ez::e_swing side, const Options& options) {
+Result swing(reaper::Swing side, const Options& options) {
   swing_side = side;
   return tune(SWING_MOTION, options);
 }

@@ -1,8 +1,10 @@
 #pragma once
 
 // [Reaper] Driver buttons. Guide: https://reaperlib.online/docs/#controls
-#include "pros/misc.h"
+#include "pros/misc.hpp"
 #include "reaper/drive.hpp"
+
+inline pros::Controller master{pros::E_CONTROLLER_MASTER};  // the driver's controller
 
 // Short button names for the settings below. btn::NONE leaves an action unbound.
 namespace btn {
@@ -72,7 +74,7 @@ class RobotControls {
   /// True once per press. Always false for btn::NONE.
   static bool pressed(Button button);
   /// Runs the selected DRIVE_STYLE for one loop.
-  static void drive(reaper::Drive& drivetrain);
+  static void drive(reaper::Drive& chassis);
 
   // ---- Compile-time checks ----
   static constexpr Button DRIVER_ACTIONS[] = {LIFT_UP,         LIFT_DOWN,    LIFT_RETURN,  CLAW_FORWARD,

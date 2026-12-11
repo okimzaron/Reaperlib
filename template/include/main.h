@@ -25,12 +25,14 @@
 
 #include "api.h"
 
-#include "Reaper-Template/api.hpp"
+#include "Reaper-Template/reaper_version.hpp"
+#include "reaper/lock.hpp"
 #include "reaper/units.hpp"
 #include "reaper/pid.hpp"
 #include "reaper/piston.hpp"
 #include "reaper/drive.hpp"
 #include "reaper/routes.hpp"
+#include "reaper/route_verbs.hpp"
 #include "reaper/dashboard.hpp"
 #include "Reaper-Template/controller_ui.hpp"
 #include "Reaper-Template/autotune.hpp"
@@ -51,7 +53,8 @@
 #include "team_theme.hpp"
 #include "autons.hpp"
 
-using namespace ez::literals;
+using namespace reaper::literals;  // 24_in, 90_deg, 500_ms
+using namespace reaper::verbs;     // drive(), turn_to(), swing_left(), ... (route_verbs.hpp)
 
 #ifdef __cplusplus
 extern "C" {
@@ -65,9 +68,6 @@ void opcontrol(void);
 }
 #endif
 
-#ifdef _USE_EZ_NAMESPACE_
-#warning "[Reaper-Template] Automatic 'using namespace ez;' from headers is DEPRECATED. Use 'ez::' or opt in manually in your source files."
-using namespace ez;
-#endif
+
 
 #endif  // _PROS_MAIN_H_

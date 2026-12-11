@@ -26,7 +26,7 @@ Command command;
 Status published;
 SequenceStatus published_sequence;
 std::uint32_t applied_sequence = 0;
-ez::Lock<pros::Mutex> mailbox;
+reaper::Lock<pros::Mutex> mailbox;
 pros::task_t worker = nullptr;
 int previous_driver_direction = 0;
 bool previous_driver_both = false;
@@ -51,12 +51,12 @@ bool post_locked(Action action, double value = 0,
   return true;
 }
 bool post(Action action, double value = 0) {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   return post_locked(action, value);
 }
 
 void run(void*) {
-  ez::detail::mark_scheduler_running();
+  reaper::scheduler_started();
   Controller controller(config);
   FeedbackGuard feedback;
   SequenceClock sequence;
@@ -96,7 +96,7 @@ void run(void*) {
     int driver_claw;
     std::uint32_t driver_heartbeat;
     {
-      ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+      reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
       pending = command;
       driver_claw = manual_claw;
       driver_heartbeat = claw_heartbeat;
@@ -238,7 +238,7 @@ void run(void*) {
     controller.status.encoder_difference = std::abs(left - right);
     controller.status.command_id = seen;
     {
-      ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+      reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
       published = controller.status;
       applied_sequence = seen;
       published_sequence = sequence.status;
@@ -249,7 +249,7 @@ void run(void*) {
 }  // namespace
 
 bool configure(const Config& value, PositionSource source) {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   if (worker || !valid_config(value))
     return false;
   config = value;
@@ -380,20 +380,20 @@ void driver_update(bool up, bool down, bool return_pressed) {
   previous_driver_both = both;
 }
 void claw_driver_update(int power) {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   manual_claw = std::clamp(power, -127, 127);
   claw_heartbeat = pros::millis();
   if (power != 0 && command.action == Action::Sequence)
     post_locked(Action::Hold);
 }
 Status get_status() {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   return published;
 }
 bool wait_until_settled(std::uint32_t timeout) {
   std::uint32_t expected;
   {
-    ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+    reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
     if (!worker || command.action == Action::Sequence)
       return false;
     expected = command.sequence;
@@ -401,7 +401,7 @@ bool wait_until_settled(std::uint32_t timeout) {
   auto start = pros::millis();
   while (true) {
     {
-      ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+      reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
       if (command.sequence != expected)
         return false;
       if (applied_sequence == expected) {
@@ -419,28 +419,28 @@ bool wait_until_settled(std::uint32_t timeout) {
   }
 }
 bool set_preset(const std::string& name, double value) {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   return presets.set(name, value, config);
 }
 bool move_to(const std::string& name) {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   double value;
   return presets.find(name, value) && post_locked(Action::Move, value);
 }
 bool next() {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   double value;
   return applied_sequence == command.sequence &&
          presets.step(published.position, config.tolerance, true, value) && post_locked(Action::Move, value);
 }
 bool previous() {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   double value;
   return applied_sequence == command.sequence &&
          presets.step(published.position, config.tolerance, false, value) && post_locked(Action::Move, value);
 }
 std::string reached_preset() {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   return applied_sequence == command.sequence && published.settled && !published.timed_out &&
                  published.mode == Mode::Holding
              ? presets.nearest(published.position, config.tolerance)
@@ -475,24 +475,24 @@ bool start_sequence(const std::vector<SequenceStep>& steps) {
     }
   }
   auto copy = std::make_shared<const std::vector<SequenceStep>>(steps);
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   if (manual_claw != 0 && pros::millis() - claw_heartbeat <= 100)
     return false;
   return post_locked(Action::Sequence, 0, copy);
 }
 void cancel_sequence() {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   if (command.action == Action::Sequence)
     post_locked(Action::Hold);
 }
 SequenceStatus sequence_status() {
-  ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+  reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   return published_sequence;
 }
 bool wait_sequence(std::uint32_t timeout) {
   std::uint32_t expected;
   {
-    ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+    reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
     if (command.action != Action::Sequence)
       return false;
     expected = command.sequence;
@@ -500,7 +500,7 @@ bool wait_sequence(std::uint32_t timeout) {
   auto start = pros::millis();
   while (true) {
     {
-      ez::KillSafeGuard<pros::Mutex> guard(mailbox);
+      reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
       if (command.sequence != expected)
         return false;
       if (published_sequence.command_id == expected) {

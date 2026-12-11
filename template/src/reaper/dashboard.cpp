@@ -1,7 +1,6 @@
 // [Reaper] Touch dashboard. See include/reaper/dashboard.hpp.
 
 #include "reaper/dashboard.hpp"
-#include "Reaper-Template/api.hpp"
 #include "Reaper-Template/roller.hpp"
 #include "Reaper-Template/vmp.hpp"
 #include "Reaper-Template/start_check.hpp"
