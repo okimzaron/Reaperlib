@@ -127,7 +127,7 @@ bool lift_wait() { return lift::wait_until_settled(settings::LIFT_WAIT_MS); }
 
 void claw_close() {
   if (robot.claw_piston) robot.claw_piston->set(true);
-  if (RobotHardware::CLAW_PORT) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? 1 : -1);
+  if (hardware.CLAW_MOTOR) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? 1 : -1);
 }
 void roller_for(Time time, int power) { roller::spin_for(power, static_cast<std::uint32_t>(ms(time))); }
 void roller_spin(int power) { roller::spin(power); }
@@ -136,7 +136,7 @@ bool roller_to_color(Time timeout) { return roller::roll_to_target(static_cast<s
 
 void claw_open() {
   if (robot.claw_piston) robot.claw_piston->set(false);
-  if (RobotHardware::CLAW_PORT) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? -1 : 1);
+  if (hardware.CLAW_MOTOR) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? -1 : 1);
 }
 
 }  // namespace reaper::verbs

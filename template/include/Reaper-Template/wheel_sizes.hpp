@@ -3,8 +3,8 @@
 // [Reaper, idea from LemLib] Measured wheel sizes.
 
 // Measured VEX omni wheel diameters, in inches. The nominal size on the box is not the real rolling diameter,
-// and odometry distance is only as accurate as this number. Use these for DRIVE_WHEEL_DIAMETER and
-// tracking-wheel diameters in robot_hardware.hpp, e.g. `DRIVE_WHEEL_DIAMETER = reaper::wheel::NEW_325;`.
+// and odometry distance is only as accurate as this number. Use these for WHEEL_SIZE and
+// tracking wheels in robot_hardware.hpp, e.g. `WHEEL_SIZE = NEW_325;`.
 //
 // NEW = current (2022+) VEX omni wheels, OLD = the previous generation. HALF = the "half-cut" anti-static
 // variants. Values from LemLib (MIT licence, see licenses/LemLib.txt).

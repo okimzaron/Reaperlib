@@ -128,7 +128,7 @@ enum class ResetResult {
   Unsteady,       // averaged readings spread over 1 inch: something moved in front of the sensor
   RobotMoved,     // the robot moved while readings were being collected
   Blocked,        // a field element in include/field_map.hpp is between the sensor and the wall
-  Refused,        // reading not square to a wall, robot not settled, or jump over DISTANCE_RESET_MAX_JUMP
+  Refused,        // reading not square to a wall, robot not settled, or jump over DISTANCE_MAX_JUMP
   NotSettled,     // [Reaper] contact_reset(): the robot was still moving / bouncing when the wait ran out
 };
 // [Reaper] Contact reset: snap odometry to a known contact pose (field_map.hpp) while the robot is pressed

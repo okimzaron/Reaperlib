@@ -487,7 +487,7 @@ void reaper::Dashboard::build_sensors_page(int content_width, int height) {
     lv_obj_set_pos(none, 8, 40);
     lv_obj_set_width(none, content_width - 16);
     lv_label_set_long_mode(none, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(none, "No IMUs set up.\nAdd IMU_1_PORT (and optionally IMU_2_PORT, LIFT_IMU_PORT)\nin robot_hardware.hpp.");
+    lv_label_set_text(none, "No IMUs set up.\nAdd IMU_1 (and optionally IMU_2, LIFT_IMU)\nin robot_hardware.hpp.");
   }
 
   const int gap = 6;
@@ -595,18 +595,18 @@ void reaper::Dashboard::refresh_start_check() {
 void reaper::Dashboard::refresh_roller() {
   if (!roller_label_) return;
   char text[96];
-  if (RobotHardware::ROLLER_OPTICAL_PORT == 0) {
+  if (hardware.ROLLER_OPTICAL == 0) {
     std::snprintf(text, sizeof(text), "Green: motor detected   Red: check port");
   } else {
     const auto s = roller::status();
     if (!s.sensor_ok)
-      std::snprintf(text, sizeof(text), "Optical P%d: no sensor", RobotHardware::ROLLER_OPTICAL_PORT);
+      std::snprintf(text, sizeof(text), "Optical P%d: no sensor", hardware.ROLLER_OPTICAL);
     else
       std::snprintf(text, sizeof(text), "Optical: %s  h%.0f s%.2f p%d  [%s]", roller::color_name(s.seen), s.hue,
                     s.saturation, s.proximity, roller::mode_name(s.mode));
   }
   // [Reaper] Auto clamp sensor reading, for setting DETECT_MM / CLEAR_MM in auto_clamp.hpp.
-  if (RobotHardware::CLAW_DISTANCE_PORT != 0) {
+  if (hardware.CLAW_DISTANCE != 0) {
     const std::size_t used = std::strlen(text);
     const double mm = auto_clamp::distance_mm();
     if (mm < 0)
