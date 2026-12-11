@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.0 dev (Reaper 2, branch reaper-2)
+
+Reaper 2 is rewritten on its own core (`include/reaper/`, `src/reaper/`). No EZ-Template or RW-Template code is left.
+
+**New core**
+- Own drivetrain, PID, odometry (1-2 IMUs, optional tracking wheels), slew, kS feedforward, battery compensation
+  and exit conditions (small / big / stall / timeout).
+- Field moves: `drive_to` (with boomerang heading), `back_to`, `face`, `face_back`, `path` / `path_back` (pure pursuit).
+- Route verbs: `start_at`, `drive`, `turn_to`, `turn_by`, `swing_left/right`, `push`, `pause`, `lift_to`, `lift_wait`,
+  `claw_close`, `claw_open`, `roller_for`, `roller_spin`, `roller_stop`, `roller_to_color`. Blue flips automatically.
+- Own particle filter and wall-reset maths for localization.
+- Routes are `reaper::Route`; all 15 match + 3 skills slots are registered in `register_routes()`.
+
+**Simpler settings files**
+- `robot_controls.hpp` and `robot_hardware.hpp` are now short one-line-per-setting lists; the checks moved to the
+  `.cpp` files and name the setting that's wrong.
+- Renames: `CLAW_TOGGLE` -> `CLAW`, `AUTO_CLAMP_TOGGLE` -> `AUTO_CLAMP`, one `CLAW_POWER`, ports lose `_PORT`
+  (`DRIVE_LEFT`, `IMU_1`, `LIFT_LEFT`, `CLAW_MOTOR`, `ROLLER_MOTOR` ...), hardware `ROLLER_POWER` -> `ROLLER_COLOR_POWER`.
+
+**Roller**
+- Works with no optical sensor: `ROLLER_FORWARD` / `ROLLER_REVERSE` buttons and timed `roller_for` in routes.
+
+**Motors page**
+- Shows the hottest reading since boot next to the current temperature, `HOT` when the motor reports it is
+  overheating (or 55 C+), and `LIMIT` when it hit its current limit in the last 3 s. Checks 4x a second.
+  The terminal prints `[Motors] ... is too hot` and `... hit its current limit` once per event.
+
+**Fixes**
+- Tracking wheels: the sideways offset keeps its sign, so a left wheel at -4 in is no longer treated as +4 in.
+- Motor claw on a robot with no lift now moves (it used to wait for a lift task that never started).
+
 ## Unreleased
 
 **Fixes**

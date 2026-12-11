@@ -142,9 +142,6 @@ void autonomous() {
   chassis.brake_set(MOTOR_BRAKE_HOLD);  // hold: the robot stops where each move ends
 
   lift::enable();
-
-
-  // Pose resets automatically 
   roller::stop();
   reaper::routes::run_selected();
   roller::stop();

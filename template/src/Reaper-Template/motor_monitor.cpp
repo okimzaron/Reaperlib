@@ -34,14 +34,37 @@ std::vector<reaper::MotorStatus> inventory() {
 }
 
 void run(void*) {
+  std::vector<double> peak(configured.size(), NAN);
+  std::vector<std::uint32_t> limited_at(configured.size(), 0);
+  std::vector<bool> was_hot(configured.size(), false), was_limited(configured.size(), false);
   while (true) {
     auto next = configured;
-    for (auto& entry : next) {
+    const std::uint32_t now = pros::millis();
+    for (std::size_t i = 0; i < next.size(); ++i) {
+      auto& entry = next[i];
       if (reaper::motor_configuration_error(entry.state)) continue;
       const auto device = pros::c::get_plugged_type(entry.port);
       const bool motor = device == pros::c::E_DEVICE_MOTOR;
       entry.temperature = motor ? pros::c::motor_get_temperature(entry.port) : NAN;
       entry.state = reaper::motor_reading_state(motor, device == pros::c::E_DEVICE_NONE, entry.temperature);
+      if (entry.state != reaper::MotorConnection::Connected) continue;
+      if (!(peak[i] >= entry.temperature)) peak[i] = entry.temperature;
+      entry.peak = peak[i];
+      entry.over_temp = pros::c::motor_is_over_temp(entry.port) == 1;
+      const bool over_current = pros::c::motor_is_over_current(entry.port) == 1;
+      if (over_current) limited_at[i] = now;
+      entry.limited = limited_at[i] != 0 && now - limited_at[i] < reaper::MOTOR_LIMIT_SHOW_MS;
+      const auto ma = pros::c::motor_get_current_draw(entry.port);
+      entry.current_ma = ma == PROS_ERR ? 0 : static_cast<int>(ma);
+      // Tell the terminal once each time a motor starts overheating or current limiting.
+      if (entry.over_temp && !was_hot[i])
+        printf("[Motors] %s (port %d) is too hot (%.0f C) and is cutting its own power.\n", entry.name.c_str(),
+               entry.port, entry.temperature);
+      if (over_current && !was_limited[i])
+        printf("[Motors] %s (port %d) hit its current limit (%d mA): stalled or pushing.\n", entry.name.c_str(),
+               entry.port, entry.current_ma);
+      was_hot[i] = entry.over_temp;
+      was_limited[i] = over_current;
     }
     // Device I/O never holds the publication lock or runs in the LVGL thread.
     if (mutex.take(10)) {
@@ -50,7 +73,7 @@ void run(void*) {
       sampled = true;
       mutex.give();
     }
-    pros::delay(500);
+    pros::delay(250);
   }
 }
 }

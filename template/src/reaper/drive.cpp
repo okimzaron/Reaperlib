@@ -30,7 +30,7 @@ int index(Move m) { return static_cast<int>(m); }
 // Tracking wheel
 // ---------------------------------------------------------------------------------------------------------
 Tracker::Tracker(Type type, int smart_port, std::array<int, 2> adi, double diameter, double offset, double ratio)
-    : inches_per_degree_(PI * diameter / 360.0 * ratio), offset_(std::fabs(offset)) {
+    : inches_per_degree_(PI * diameter / 360.0 * ratio), offset_(std::isfinite(offset) ? offset : 0.0) {
   switch (type) {
     case Type::Rotation:
       rotation_ = std::make_unique<pros::Rotation>(static_cast<std::int8_t>(smart_port));
@@ -246,8 +246,9 @@ void Drive::step() {
         }
     }
 
-    // Each side's sideways position. Without a tracker on a side, that side's motors stand in.
-    const double xl = left_tracker_ ? -left_tracker_->offset() : -track_width_ / 2;
+    // Each side's sideways position (+ = right of the turning centre). With trackers, only the sides that have one
+    // are used; without any, the drive motors are used and sit half the track width either side.
+    const double xl = left_tracker_ ? left_tracker_->offset() : -track_width_ / 2;
     const double xr = right_tracker_ ? right_tracker_->offset() : track_width_ / 2;
     if (!usable(l)) l = last_left_;
     if (!usable(r)) r = last_right_;

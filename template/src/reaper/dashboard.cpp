@@ -409,7 +409,7 @@ void reaper::Dashboard::build_dashboard(int width, int height) {
   lv_label_set_text(home_start_, "");
 
   auto* title = lv_label_create(motors_panel_);
-  lv_label_set_text(title, "MOTORS | CONNECTION + TEMP");
+  lv_label_set_text(title, "MOTORS | TEMP (MAX) + LIMITS");
   lv_obj_set_pos(title, 8, 9);
   auto* legend = lv_label_create(motors_panel_);
   lv_label_set_text(legend, "Green: motor detected   Red: check port");
@@ -643,7 +643,11 @@ void reaper::Dashboard::refresh_motors() {
     const char* state = "WAIT";
     uint32_t color = theme::WAITING;
     switch (motor.state) {
-      case MotorConnection::Connected: state = "OK"; color = theme::OK; break;
+      case MotorConnection::Connected:
+        if (motor.over_temp || motor.temperature >= MOTOR_HOT_C) { state = "HOT"; color = theme::HOT; }
+        else if (motor.limited) { state = "LIMIT"; color = theme::WARN; }
+        else { state = "OK"; color = theme::OK; }
+        break;
       case MotorConnection::Disconnected: state = "OFF"; color = theme::BAD; break;
       case MotorConnection::WrongDevice: state = "TYPE"; color = theme::BAD; break;
       case MotorConnection::ReadError: state = "READ"; color = theme::WARN; break;
@@ -658,14 +662,14 @@ void reaper::Dashboard::refresh_motors() {
     lv_label_set_text(card.status, text);
     lv_obj_set_style_bg_color(card.icon, lv_color_hex(color), 0);
     lv_obj_set_style_border_color(card.box, lv_color_hex(color), 0);
-    if (motor.state == MotorConnection::Connected) {
-      std::snprintf(text, sizeof(text), "%.0f C%s", motor.temperature,
-                    motor.temperature >= 55 ? " HOT" : motor.temperature >= 50 ? " WARM" : "");
-    } else std::snprintf(text, sizeof(text), "-- C");
+    const bool on = motor.state == MotorConnection::Connected;
+    if (on) std::snprintf(text, sizeof(text), "%.0f C (max %.0f)", motor.temperature, motor.peak);
+    else std::snprintf(text, sizeof(text), "-- C");
     lv_label_set_text(card.temperature, text);
+    const double shown = on ? std::fmax(motor.temperature, motor.peak) : 0;
     lv_obj_set_style_text_color(card.temperature, lv_color_hex(
-        motor.state == MotorConnection::Connected && motor.temperature >= 55 ? theme::HOT :
-        motor.state == MotorConnection::Connected && motor.temperature >= 50 ? theme::WARN : theme::ACCENT), 0);
+        on && (motor.over_temp || shown >= MOTOR_HOT_C) ? theme::HOT :
+        on && shown >= MOTOR_WARM_C ? theme::WARN : theme::ACCENT), 0);
   }
   char text[64];
   if (motors.empty()) std::snprintf(text, sizeof(text), "No configured motors");

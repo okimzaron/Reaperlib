@@ -1,6 +1,6 @@
 #pragma once
 
-// [Reaper] Motor monitor.
+// [Reaper] Motor monitor: connection, temperature, overheating and current limiting for every motor.
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -15,8 +15,17 @@ struct MotorStatus {
   std::string name;
   int port = 0;
   MotorConnection state = MotorConnection::Pending;
-  double temperature = NAN;
+  double temperature = NAN;   // what the motor reports now (it reports in 5 C steps)
+  double peak = NAN;          // hottest reading since the robot turned on
+  bool over_temp = false;     // the motor says it is too hot and is cutting its own power
+  bool limited = false;       // the motor hit its current limit in the last few seconds (pushing, stalled)
+  int current_ma = 0;         // current it is drawing now
 };
+
+// Temperatures for the Motors page colours. V5 motors start cutting their own power at 55 C.
+inline constexpr double MOTOR_WARM_C = 45;
+inline constexpr double MOTOR_HOT_C = 55;
+inline constexpr std::uint32_t MOTOR_LIMIT_SHOW_MS = 3000;  // how long a current-limit hit stays on screen
 inline int physical_motor_port(int port) { return port >= -21 && port < 0 ? -port : port; }
 inline std::vector<MotorStatus> configured_motors(std::vector<MotorStatus> entries,
                                                const std::vector<int>& sensor_ports = {}) {

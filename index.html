@@ -21,7 +21,7 @@
     <div class="container r-nav">
       <a class="r-brand" href="./">
         <img src="assets/img/reaper-logo.webp" alt="">
-        Reaper <small>v1.0 beta</small>
+        Reaper <small>v2.0 dev</small>
       </a>
       <nav class="r-links" id="r-links" aria-label="Reaper">
         <a href="#features">Features</a>
@@ -56,8 +56,8 @@
         <h1>REAPER</h1>
         <p class="tagline">
           Reaper is a VEX V5 template that includes MCL, odometry, autonomous selection and custom
-          driver controls. Built on <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">EZ-Template</a>.
-          Huge shout-out to the EZ team. Built for the 2026–27 season, Override.
+          driver controls, on its own drivetrain core. Grew out of <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">EZ-Template</a>:
+          huge shout-out to the EZ team. Built for the 2026–27 season, Override.
         </p>
         <div class="r-hero-cta">
           <a class="r-btn r-btn-primary" href="docs/#installation">Get started</a>
@@ -77,12 +77,12 @@
           <article class="feature reveal">
             <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8h14M5 16h14"/></svg></div>
             <h3>Drive control</h3>
-            <p>Split/single arcade or tank, joystick curves, every button in one file, and a Down + B auton test.</p>
+            <p>Split/single arcade or tank, a joystick curve, every button in one short file, and a Down + B auton test.</p>
           </article>
           <article class="feature reveal">
             <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
             <h3>PID & stuck detection</h3>
-            <p>EZ-Template's drive, turn and swing PID, with exit conditions reworked to catch a robot that's stuck or pushed.</p>
+            <p>Reaper's own drive, turn and swing PID, plus drive_to and path moves, with exit conditions that catch a robot that's stuck or pushed.</p>
           </article>
           <article class="feature reveal">
             <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2"/></svg></div>
@@ -102,7 +102,7 @@
           <article class="feature reveal">
             <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3-3 3M13 15h3"/></svg></div>
             <h3>Safety checks</h3>
-            <p>Motor monitor, IMU motion monitor for hits, tipping and lift sway, and clear startup messages.</p>
+            <p>Motor temperature and current-limit monitor, IMU motion monitor for hits, tipping and lift sway, and clear startup messages.</p>
           </article>
         </div>
       </div>
@@ -115,8 +115,8 @@
           <h2>Keeping auton simple</h2>
           <p>Reaper does the hard work for you. You just write what the robot is doing.</p>
           <ul class="check-list">
-            <li>Chain movements</li>
-            <li>Clear exit conditions</li>
+            <li>One line per move</li>
+            <li>Blue side flips itself</li>
             <li>Customisable selector</li>
           </ul>
           <div class="r-hero-cta" style="justify-content:flex-start">
@@ -125,23 +125,20 @@
         </div>
         <div class="code-window reveal">
           <div class="code-window-bar"><i></i><i></i><i></i><span>match_routes.cpp</span></div>
-<pre data-copy><code><span class="tok-kw">ez::Auton</span> <span class="tok-fn">match_01</span>() {
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_01</span>() {
   <span class="tok-kw">return</span> {<span class="tok-str">"Right Side"</span>, <span class="tok-str">"Score, then grab the stack"</span>, [] {
-    chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">36_in</span>, <span class="tok-num">100</span>);
-    chassis.<span class="tok-fn">pid_wait_until</span>(<span class="tok-num">12_in</span>);   <span class="tok-com">// checkpoint</span>
-    chassis.<span class="tok-fn">pid_speed_max_set</span>(<span class="tok-num">60</span>);
-    chassis.<span class="tok-fn">pid_wait_quick_chain</span>();  <span class="tok-com">// flow into the turn</span>
+    <span class="tok-fn">start_at</span>(<span class="tok-num">36_in</span>, <span class="tok-num">-60_in</span>, <span class="tok-num">0_deg</span>);
+    <span class="tok-fn">lift_to</span>(<span class="tok-str">"Score"</span>);           <span class="tok-com">// lift rises while we drive</span>
+    <span class="tok-fn">drive</span>(<span class="tok-num">24_in</span>);
+    <span class="tok-fn">claw_open</span>();
 
-    chassis.<span class="tok-fn">pid_turn_set</span>(<span class="tok-num">90_deg</span>, <span class="tok-num">80</span>);
-    chassis.<span class="tok-fn">pid_wait</span>();
+    <span class="tok-fn">turn_to</span>(<span class="tok-num">90_deg</span>);
+    <span class="tok-fn">drive</span>(<span class="tok-num">30_in</span>, <span class="tok-num">24_in</span>, [] { <span class="tok-fn">claw_close</span>(); });   <span class="tok-com">// grab on the way</span>
 
-    chassis.<span class="tok-fn">pid_odom_set</span>(ez::united_odom{{<span class="tok-num">24_in</span>, <span class="tok-num">36_in</span>}, ez::fwd, <span class="tok-num">80</span>});
-    chassis.<span class="tok-fn">pid_wait</span>();
+    <span class="tok-fn">drive_to</span>(<span class="tok-num">48_in</span>, <span class="tok-num">-24_in</span>, <span class="tok-num">0_deg</span>);   <span class="tok-com">// curve in, facing the goal</span>
+    <span class="tok-fn">roller_for</span>(<span class="tok-num">400_ms</span>);
   }};
-}
-
-<span class="tok-com">// One line puts it on the brain-screen selector</span>
-ez::as::auton_selector.<span class="tok-fn">autons_add</span>({<span class="tok-fn">match_01</span>(), <span class="tok-fn">match_02</span>()});</code></pre>
+}</code></pre>
         </div>
       </div>
     </section>
@@ -152,7 +149,7 @@ ez::as::auton_selector.<span class="tok-fn">autons_add</span>({<span class="tok-
         <div class="r-head reveal">
           <a class="team-logo-link" href="https://zaronworks.online/projects/4588g/" aria-label="4588G Gambit team page"><img class="team-logo" src="assets/img/gambit-4588g.webp" alt="4588G Gambit logo"></a>
           <h2>Built by Za'Ron · 4588G</h2>
-          <p>Started as an edited version of EZ-Template and turned into so much more.</p>
+          <p>Started as an edited version of EZ-Template and grew into its own template.</p>
         </div>
         <div class="team team-solo">
           <a class="member reveal" href="https://zaronworks.online/projects/4588g/" aria-label="Za'Ron Lee, 4588G Gambit team page">

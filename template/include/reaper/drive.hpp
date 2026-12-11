@@ -80,7 +80,8 @@ enum class Ended { None, Running, Small, Big, Stall, Timeout, Cancelled };
 class Tracker {  // one tracking wheel
  public:
   enum class Type { Rotation, ADI, ExpanderADI };
-  // offset: inches from the turning centre, sideways. ratio: wheel turns per sensor turn; negative reverses.
+  // offset: inches sideways from the turning centre, + = right (a left wheel is negative). ratio: wheel turns per
+  // sensor turn; negative reverses.
   Tracker(Type type, int smart_port, std::array<int, 2> adi_ports, double diameter, double offset, double ratio);
   double inches();  // total travel since boot
   double offset() const { return offset_; }
