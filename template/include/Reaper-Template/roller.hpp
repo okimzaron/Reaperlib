@@ -1,6 +1,6 @@
 #pragma once
 
-// [Reaper] Colour roller. Guide: https://reaperlib.online/docs/#roller
+// [Reaper] Roller: spin it by hand or by time, and (with an optical sensor) turn it to a colour. Guide: https://reaperlib.online/docs/#roller
 #include <cmath>
 #include <cstdint>
 
@@ -9,6 +9,8 @@
 // ============================================================================================================
 namespace roller {
 
+// The optical sensor is optional. Without one, everything except the colour features works: driver buttons,
+// spin(), spin_for(). The settings below only matter with a sensor.
 // Hue windows are in degrees (0-360, red wraps around 0). Tune these on the real roller with the sensor at
 // its mounted distance: watch the Home page / terminal readout while holding each colour in front of it.
 struct Thresholds {
@@ -99,8 +101,11 @@ bool initialize(Config config);
 void target_set(Color color);
 Color target_get();
 
-/// Spin at a fixed power (-127..127) until told otherwise. 0 is the same as stop().
+/// Spin at a fixed power (-127..127) until told otherwise. 0 is the same as stop(). No sensor needed.
 void spin(int power);
+
+/// Spin at a power for a set time, then stop. Blocking; for timed autonomous routes. No sensor needed.
+void spin_for(int power, std::uint32_t duration_ms);
 
 /// Stop the motor (brake) and cancel any seek/maintain.
 void stop();
@@ -122,10 +127,10 @@ bool maintain();
 /// maintain() for a fixed time, then stop. Blocking; for autonomous routes.
 void maintain_for(std::uint32_t duration_ms);
 
-/// Driver helper, call every opcontrol loop: holding the button maintains the target colour, releasing it
-/// stops the roller. Only acts on press/release edges, so it never overrides spin()/seek() calls made
-/// elsewhere while the button is up.
-void driver_update(bool held);
+/// Driver helper, call every opcontrol loop with the three roller buttons. forward / reverse spin at `power`
+/// while held (no sensor needed); to_color holds the alliance colour (needs the sensor). Releasing stops.
+/// Only acts when the buttons change, so it never overrides spin() / seek() calls made elsewhere.
+void driver_update(bool forward, bool reverse, bool to_color, int power);
 
 /// Latest snapshot, safe from any task including the brain-screen UI.
 Status status();

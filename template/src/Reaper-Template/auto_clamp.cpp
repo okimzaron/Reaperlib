@@ -72,7 +72,7 @@ void toggle() {
 
 namespace {
 int power_for(bool forward_held, bool reverse_held) {
-  using C = RobotControls;
+  const int button_power = controls.CLAW_POWER;
   const bool want = enabled();
   if (!started || want != (clamp.state() != State::Off)) {
     clamp.enable(want);
@@ -80,18 +80,18 @@ int power_for(bool forward_held, bool reverse_held) {
   }
   if (!want) {  // exactly the old button behaviour
     shown.store(State::Off);
-    return reverse_held ? -C::CLAW_REVERSE_POWER : forward_held ? C::CLAW_FORWARD_POWER : 0;
+    return reverse_held ? -button_power : forward_held ? button_power : 0;
   }
 
   Input in;
   in.now = pros::millis();
   in.distance_mm = distance_mm();
   in.claw_rpm = RobotHardware::CLAW_PORT ? claw.get_actual_velocity() : 0;
-  // The driver buttons keep their own powers; reverse wins if both are held, as before.
+  // Reverse wins if both are held, as before.
   in.open_held = S::CLOSE_IS_FORWARD ? reverse_held : forward_held;
   in.close_held = !in.open_held && (S::CLOSE_IS_FORWARD ? forward_held : reverse_held);
-  in.close_power = S::CLOSE_IS_FORWARD ? C::CLAW_FORWARD_POWER : C::CLAW_REVERSE_POWER;
-  in.open_power = S::CLOSE_IS_FORWARD ? C::CLAW_REVERSE_POWER : C::CLAW_FORWARD_POWER;
+  in.close_power = button_power;
+  in.open_power = button_power;
 
   const State before = clamp.state();
   const int power = clamp.update(in);

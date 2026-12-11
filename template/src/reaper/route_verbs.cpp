@@ -129,6 +129,11 @@ void claw_close() {
   if (robot.claw_piston) robot.claw_piston->set(true);
   if (RobotHardware::CLAW_PORT) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? 1 : -1);
 }
+void roller_for(Time time, int power) { roller::spin_for(power, static_cast<std::uint32_t>(ms(time))); }
+void roller_spin(int power) { roller::spin(power); }
+void roller_stop() { roller::stop(); }
+bool roller_to_color(Time timeout) { return roller::roll_to_target(static_cast<std::uint32_t>(ms(timeout))); }
+
 void claw_open() {
   if (robot.claw_piston) robot.claw_piston->set(false);
   if (RobotHardware::CLAW_PORT) claw_motor(auto_clamp::settings::CLOSE_IS_FORWARD ? -1 : 1);
