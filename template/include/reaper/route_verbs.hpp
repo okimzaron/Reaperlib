@@ -52,6 +52,9 @@ inline constexpr int LIFT_WAIT_MS = 2500;  // longest lift_wait() waits
 //   lift_to("High");                          start the lift moving to a preset (lift.hpp); doesn't wait
 //   lift_wait();                              wait for the lift to get there
 //   claw_close();  claw_open();               piston claw fires; motor claw runs CLAW_MS
+//   roller_for(400_ms);                       spin the roller for a time (no sensor needed); roller_for(400_ms, -127) reverses
+//   roller_spin(127);  roller_stop();         start / stop it and keep driving
+//   roller_to_color();                        turn to the alliance colour (needs the optical sensor)
 namespace reaper::verbs {
 
 void start_at(Length x, Length y, Angle heading);
@@ -85,6 +88,11 @@ bool lift_to(const char* preset);
 bool lift_wait();
 void claw_close();
 void claw_open();
+
+void roller_for(Time time, int power = 127);
+void roller_spin(int power = 127);
+void roller_stop();
+bool roller_to_color(Time timeout = Time{0});
 
 }  // namespace reaper::verbs
 

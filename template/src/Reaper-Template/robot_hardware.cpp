@@ -39,8 +39,8 @@ static_assert(RobotHardware::CLAW_PISTON_PORT == 0 ||
               "CLAW_PISTON_PORT must be 0 (none) or a 3-wire port 'A'..'H'.");
 static_assert(RobotHardware::CLAW_PISTON_EXPANDER >= 0 && RobotHardware::CLAW_PISTON_EXPANDER <= 21,
               "CLAW_PISTON_EXPANDER must be 0 (brain ports) or 1..21.");
-static_assert(RobotHardware::ROLLER_POWER >= 1 && RobotHardware::ROLLER_POWER <= 127,
-              "ROLLER_POWER must be 1..127.");
+static_assert(RobotHardware::ROLLER_COLOR_POWER >= 1 && RobotHardware::ROLLER_COLOR_POWER <= 127,
+              "ROLLER_COLOR_POWER must be 1..127.");
 
 std::array<int, 3> RobotHardware::vmp_ports() {
   return {IMU_1_PORT, IMU_2_PORT, LIFT_IMU_PORT};
@@ -68,7 +68,7 @@ void RobotHardware::configure_devices() {
   left_tracker = make_tracker(LEFT_TRACKER);
   right_tracker = make_tracker(RIGHT_TRACKER);
   chassis.trackers_set(left_tracker.get(), right_tracker.get());
-  roller::initialize({ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT, ROLLER_POWER});
+  roller::initialize({ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT, ROLLER_COLOR_POWER});
   if (CLAW_PISTON_PORT != 0)  // [Reaper] reversed = extending opens, so set(true) always means closed
     claw_piston = std::make_unique<reaper::Piston>(CLAW_PISTON_PORT, CLAW_PISTON_EXPANDER, !CLAW_PISTON_EXTENDED_CLOSES);
   configured_ = true;

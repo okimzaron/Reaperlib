@@ -291,16 +291,32 @@ void maintain_for(std::uint32_t duration_ms) {
   stop_if_current(id);
 }
 
-void driver_update(bool held) {
-  static bool was_held = false;
+void spin_for(int power, std::uint32_t duration_ms) {
+  if (!worker || !motor_configured() || power == 0) return;
+  const std::uint32_t id = post(Mode::Manual, power);
+  const std::uint32_t start = pros::millis();
+  while (pros::millis() - start < duration_ms && !pros::competition::is_disabled()) pros::delay(10);
+  stop_if_current(id);
+}
+
+void driver_update(bool forward, bool reverse, bool to_color, int power) {
+  // What the buttons ask for right now: reverse beats forward, and both beat the colour button.
+  enum class Want { Nothing, Forward, Reverse, Color };
+  const Want want = reverse ? Want::Reverse : forward ? Want::Forward : to_color ? Want::Color : Want::Nothing;
+  static Want last = Want::Nothing;
   static std::uint32_t driver_id = 0;
-  if (held && !was_held && maintain()) {
-    reaper::KillSafeGuard<pros::Mutex> guard(lock);
-    driver_id = request.id;
-  } else if (!held && was_held) {
-    stop_if_current(driver_id);
+  if (want == last) return;  // only act on changes, so route / spin() calls made elsewhere aren't overridden
+  if (last != Want::Nothing) stop_if_current(driver_id);
+  last = want;
+  if (want == Want::Nothing) return;
+  const int p = std::clamp(power, 0, 127);
+  if (want == Want::Color) {
+    if (!maintain()) return;  // no optical sensor: the colour button does nothing
+  } else {
+    post(Mode::Manual, want == Want::Forward ? p : -p);
   }
-  was_held = held;
+  reaper::KillSafeGuard<pros::Mutex> guard(lock);
+  driver_id = request.id;
 }
 
 Status status() {

@@ -87,11 +87,12 @@ class RobotHardware {
       false, hardware::TrackerType::ADI, 0, {0, 0}, reaper::wheel::NEW_275, 4.0, 1.0};
 
   // Colour roller: its own motor and optical sensor, independent of the intake and every other mechanism.
-  // Port 0 disables that device. The optical sensor alone (motor 0) still reports colours for testing.
+  // Port 0 disables that device. No optical sensor (0) is fine: the roller buttons and timed spins still work,
+  // only the colour features need it. The optical sensor alone (motor 0) still reports colours for testing.
   // Colour thresholds: SETTINGS at the top of Reaper-Template/roller.hpp.
   static constexpr int ROLLER_MOTOR_PORT = 0;    // Signed: negative reverses.
   static constexpr int ROLLER_OPTICAL_PORT = 0;  // Optical sensor that faces the roller.
-  static constexpr int ROLLER_POWER = 80;        // 1..127, speed while seeking a colour.
+  static constexpr int ROLLER_COLOR_POWER = 80;  // 1..127, speed while turning to a colour (button speed: robot_controls.hpp)
   // ======================== END SETTINGS ========================
 
   // One owner for each configured motor/chassis. Do not duplicate these objects.

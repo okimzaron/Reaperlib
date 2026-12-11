@@ -45,7 +45,7 @@ void test_auton_start() {
     test_auton_release_robot(true);
   } else {
     printf("[Reaper] Test auton started. Press %s + %s again to cancel.\n",
-           btn::name(RobotControls::TEST_AUTON_1), btn::name(RobotControls::TEST_AUTON_2));
+           reaper::button_name(controls.TEST_AUTON_1), reaper::button_name(controls.TEST_AUTON_2));
   }
 }
 
@@ -56,8 +56,7 @@ void test_auton_shortcut_iterate() {
     printf("[Reaper] Test auton finished.\n");
   }
 
-  const bool combo =
-      RobotControls::held(RobotControls::TEST_AUTON_1) && RobotControls::held(RobotControls::TEST_AUTON_2);
+  const bool combo = reaper::held(controls.TEST_AUTON_1) && reaper::held(controls.TEST_AUTON_2);
   if (combo && !test_auton_combo_latched) {
     test_auton_combo_latched = true;
     if (test_auton_task != nullptr) {  // cancellation always wins
@@ -170,17 +169,20 @@ void opcontrol() {
     }
 
     // Every button below comes from include/robot_controls.hpp -- change bindings there, not here.
-    using C = RobotControls;
+    using reaper::held;
+    using reaper::pressed;
+    const auto& c = controls;
     vmp_drive_speed_limit();
-    C::drive(chassis);
+    chassis.driver(master, {c.DRIVE_STYLE, c.DEADBAND, c.MIN_OUTPUT, c.CURVE});
 
-    lift::driver_update(C::held(C::LIFT_UP), C::held(C::LIFT_DOWN), C::pressed(C::LIFT_RETURN));
+    lift::driver_update(held(c.LIFT_UP), held(c.LIFT_DOWN), pressed(c.LIFT_RETURN));
 
     // [Reaper] Claw buttons (motor and / or pneumatic claw) go through the auto clamp (auto_clamp.hpp).
-    if (C::pressed(C::AUTO_CLAMP_TOGGLE)) auto_clamp::toggle();
-    auto_clamp::driver_update(C::held(C::CLAW_FORWARD), C::held(C::CLAW_REVERSE), C::pressed(C::CLAW_TOGGLE));
+    if (pressed(c.AUTO_CLAMP)) auto_clamp::toggle();
+    auto_clamp::driver_update(held(c.CLAW_FORWARD), held(c.CLAW_REVERSE), pressed(c.CLAW));
 
-    roller::driver_update(C::held(C::ROLLER_TO_COLOR));
+    roller::driver_update(held(c.ROLLER_FORWARD), held(c.ROLLER_REVERSE), held(c.ROLLER_TO_COLOR),
+                          c.ROLLER_POWER);
 
     pros::delay(reaper::LOOP_MS);
   }
