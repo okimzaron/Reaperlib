@@ -1,8 +1,8 @@
-# Reaper 1.0 beta
+# Reaper 2 (in development)
 
-Reaper is a VEX V5 code template for PROS. It's built on
-[EZ-Template](https://ez-robotics.github.io/EZ-Template/) and adds the things a
-competition robot needs past the drivetrain: a lift controller, mechanism sequences,
+Reaper is a VEX V5 code template for PROS with its own drivetrain core. Reaper 1 was built on
+[EZ-Template](https://ez-robotics.github.io/EZ-Template/); Reaper 2 is rewritten from it with no
+EZ-Template code left, and adds the things a competition robot needs past the drivetrain: a lift controller, mechanism sequences,
 a colour roller, distance-sensor localization, IMU motion monitoring, a touch-screen
 dashboard, a controller readout and startup safety checks.
 
@@ -10,7 +10,7 @@ Built for the 2026–27 VEX V5 season, **Override**.
 
 Created by Za'Ron Lee, 4588G Gambit.
 
-> **Beta:** Reaper 1.0 is still in beta and every feature is still being tested. Test
+> **In development:** Reaper 2 lives on the `reaper-2` branch and every feature is still being tested. Test
 > each setting on your own robot before you compete with it. Every port ships set to
 > `0` (disabled), so nothing moves until you configure it.
 
@@ -18,14 +18,15 @@ Created by Za'Ron Lee, 4588G Gambit.
 
 | Area | What you get |
 | --- | --- |
-| Drivetrain | Everything EZ-Template 4.0 does: PID drive/turn/swing, odometry, boomerang, pure pursuit, a PID tuner and joystick curves. Exit conditions are reworked to catch a robot that's stuck or pushed. |
+| Drivetrain | Reaper's own: PID drive / turn / swing, odometry with one or two IMUs and optional tracking wheels, `drive_to` with boomerang curves, `path` (pure pursuit), slew, kS feedforward and battery compensation, and exit conditions that catch a robot that's stuck or pushed. |
+| Routes | Written in plain verbs: `drive(24_in)`, `turn_to(90_deg)`, `drive_to(24_in, 48_in, 90_deg)`, `path({...})`, `lift_to("High")`, `claw_close()`. Blue mirrors automatically. |
 | Setup | All ports and sensor positions in one file, [`include/robot_hardware.hpp`](include/robot_hardware.hpp). All driver buttons in another, [`include/robot_controls.hpp`](include/robot_controls.hpp). Duplicate buttons fail the build. |
 | Lift | One background controller with travel limits, named presets, optional rotation sensor, gravity compensation, gain scheduling and fault detection. |
 | Sequences | Lift, claw, pneumatic and wait steps that run in order without blocking your code. |
 | Auto clamp | A distance sensor in the claw closes it on a pin or cup and holds it until you press open. |
-| Pneumatics | `ez::Piston` plus `ez::PistonGroup` for pistons that fire together. A pneumatic claw (`CLAW_PISTON_PORT`) works with the claw buttons, a one-press `CLAW_TOGGLE` and the auto clamp. |
+| Pneumatics | `reaper::Piston` plus `reaper::PistonGroup` for pistons that fire together. A pneumatic claw (`CLAW_PISTON_PORT`) works with the claw buttons, a one-press `CLAW_TOGGLE` and the auto clamp. |
 | Roller | One motor and an optical sensor. Rolls to your alliance colour (red or blue) and never stops on yellow. |
-| Localization | Up to four distance sensors correct the robot's X/Y position against the field walls, using RW-Template's particle filter. Averaged wall resets, a sensor confidence check and a field map of obstacles. |
+| Localization | Up to four distance sensors correct the robot's X/Y position against the field walls, using Reaper's own particle filter. Averaged wall resets, a sensor confidence check and a field map of obstacles. |
 | IMUs | IMU 1 gives the heading; an optional IMU 2 takes over if IMU 1 fails. An optional lift IMU watches for lift sway. One IMU is all you need. |
 | Brain screen | An animated scythe splash during calibration, then a touch dashboard with Home, Routes (15 match + 3 skills slots, red/blue alliance), Motors (every configured motor) and Sensors (every configured IMU). Your team's name, logo and colours in one file. |
 | Controller | Live X/Y, heading and lift position on the controller screen, plus tipping and lift-sway warnings. |
@@ -73,8 +74,8 @@ The guides live on the website: **<https://reaperlib.online/docs/>**
 | [Terminal & motor monitor](https://reaperlib.online/docs/#diagnostics) | Motor monitor, console messages |
 | [Troubleshooting](https://reaperlib.online/docs/#troubleshooting) | Common problems and fixes |
 
-For drive motions and tuning, EZ-Template's own docs apply directly:
-<https://ez-robotics.github.io/EZ-Template/>
+Drive motions and route verbs are listed at the top of
+[`include/reaper/route_verbs.hpp`](include/reaper/route_verbs.hpp).
 
 ## Project layout
 
@@ -82,6 +83,7 @@ For drive motions and tuning, EZ-Template's own docs apply directly:
 include/robot_hardware.hpp      <- your ports and sensor positions
 include/robot_controls.hpp      <- your controller buttons and drive style
 include/field_map.hpp           <- field elements that block distance sensors (per game)
+include/reaper/                 <- Reaper's core: units, PID, drivetrain, route verbs, particle filter, walls
 include/Reaper-Template/        <- template headers, one file per feature. Each Reaper feature file opens with
                                    a SETTINGS section that is yours to edit (lift, roller, auto_clamp, vmp,
                                    slip, start_check, alliance), then WHAT YOU CALL, then HOW IT WORKS
@@ -90,29 +92,25 @@ src/autons.cpp                  <- PID constants and motion defaults
 src/routes/                     <- your match and skills routes
 src/team/                       <- your team name, logo and dashboard colors (4588G example)
 src/Reaper-Template/            <- template source
-sd-card/                        <- optional SD card files (selected auton, joystick curves)
 licenses/                       <- licenses for everything Reaper builds on
 ```
 
 ## Reading the code
 
-Every file Reaper wrote starts with a `// [Reaper]` comment saying what it does, and
-Reaper's additions inside the EZ-Template files are marked the same way. Search the
+Every file Reaper wrote starts with a `// [Reaper]` comment saying what it does. Search the
 project for `[Reaper` to see all of Reaper's work (handy for an engineering notebook).
-Code without the tag is the original EZ-Template, RW-Template, PROS or LVGL code,
-left as it was.
+Code without the tag is PROS or LVGL, left as it was.
 
 ## Versions
 
 | | |
 | --- | --- |
-| Reaper | 1.0 beta |
-| EZ-Template base | 4.0.0-beta.4 |
+| Reaper | 2 (in development) |
 | PROS kernel | 4.2.2 |
 
 ## Credits and license
 
 Reaper is released under the Mozilla Public License 2.0 ([LICENSE.md](LICENSE.md)).
-It's built on work by EZ-Robotics (EZ-Template), Richard Wang (RW-Template), Purdue
-SIGBots (PROS, OkapiLib), LVGL, and ideas from LemLib, LightLib and RCL-Tracking. See [CREDITS.md](CREDITS.md) for exactly
+It grew out of EZ-Robotics' EZ-Template (Reaper 1's base), runs on Purdue SIGBots' PROS
+with LVGL, and uses ideas from RW-Template, OkapiLib, LemLib, LightLib and RCL-Tracking. See [CREDITS.md](CREDITS.md) for exactly
 what came from where, and [`licenses/`](licenses/) for the license texts.

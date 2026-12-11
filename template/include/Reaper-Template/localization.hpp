@@ -6,9 +6,9 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
-#include "Reaper-Template/rw_mcl.hpp"
-#include "Reaper-Template/rw_utils.hpp"
 #include "reaper/drive.hpp"
+#include "reaper/particles.hpp"
+#include "reaper/walls.hpp"
 
 // ============================================================================================================
 // 1. SETTINGS (yours to edit)
@@ -250,8 +250,7 @@ inline bool valid_config(const Config& c) {
   }
   return true;
 }
-// One engine per robot: RW's underlying particle arrays are a singleton.
-// Caller serializes access; no sensor or RTOS calls in this class.
+// One engine per robot. Caller serializes access; no sensor or RTOS calls in this class.
 class Engine {
  public:
   explicit Engine(const Config& config) : config_(config) {}
@@ -260,11 +259,11 @@ class Engine {
   // odometry, and report the position as unconfirmed until a reading is accepted.
   void doubt(double inches) {
     if (!initialized_ || !(inches > 0)) return;
-    reaper_rw::mclSpread(std::min(inches, 12.0));
+    filter_.blur(std::min(inches, 12.0));
     diag_.slip_unresolved = true;
   }
   void reset(const Sample& s) {
-    reaper_rw::mclInit(config_.particles, s.pose.x, s.pose.y, 1.0);
+    filter_.start(config_.particles, s.pose.x, s.pose.y, 1.0);
     previous_ = s;
     history_.fill(s);
     history_count_ = 1;
@@ -314,7 +313,7 @@ class Engine {
     if (s.ms - filter_ms_ < 30)
       return {};
     filter_ms_ = s.ms;
-    reaper_rw::mclPredict(motion_dx_, motion_dy_, heading_delta_);
+    filter_.move(motion_dx_, motion_dy_, heading_delta_);
     motion_dx_ = motion_dy_ = heading_delta_ = 0;
     const Sample* then = nullptr;
     for (std::size_t i = 0; i < history_count_; ++i) {
@@ -328,7 +327,7 @@ class Engine {
     diag_.blocked = 0;
     if (then) {
       const double sx = s.motion_x - then->motion_x, sy = s.motion_y - then->motion_y;
-      reaper_rw::MclReading readings[4];
+      reaper::ParticleFilter::Reading readings[4];
       int count = 0;
       for (unsigned i = 0; i < 4; ++i) {
         const auto& m = config_.sensors[i];
@@ -343,16 +342,15 @@ class Engine {
           ++diag_.blocked;
           continue;
         }
-        double unused = 0;
-        if (!reaper_rw::distanceResetPosition(s.pose.x - sx, s.pose.y - sy, then->pose.theta, m.x, m.y,
-                                              m.angle, d, config_.field_half_size, config_.max_angle,
-                                              config_.corner_margin, unused))
+        if (reaper::walls::fix(s.pose.x - sx, s.pose.y - sy, then->pose.theta, m.x, m.y, m.angle, d,
+                               config_.field_half_size, config_.max_angle, config_.corner_margin)
+                .axis == reaper::walls::Axis::None)
           continue;
         readings[count++] = {m.x, m.y, m.angle, d};
       }
       if (count && moved_ > 0.25 && diag_.turn_dps < 200) {
-        if (reaper_rw::mclCorrect(then->pose.theta, readings, count, config_.field_half_size,
-                                  diag_.speed_ips * 0.01, sx, sy)) {
+        if (filter_.weigh(then->pose.theta, readings, count, config_.field_half_size, diag_.speed_ips * 0.01,
+                          sx, sy)) {
           diag_.accepted = count;
           diag_.slip_unresolved = false;
           have_measurement_ = true;
@@ -361,14 +359,16 @@ class Engine {
         moved_ = 0;
       }
     }
-    reaper_rw::mclEstimate(diag_.estimate.x, diag_.estimate.y, diag_.spread_x, diag_.spread_y);
+    const auto e = filter_.estimate();
+    diag_.estimate.x = e.x;
+    diag_.estimate.y = e.y;
+    diag_.spread_x = e.spread_x;
+    diag_.spread_y = e.spread_y;
     diag_.estimate.theta = s.pose.theta;
     diag_.gap = std::hypot(diag_.estimate.x - s.pose.x, diag_.estimate.y - s.pose.y);
     if (!have_measurement_ || s.ms - measurement_ms_ > 300)
       return {};
-    double x = s.pose.x, y = s.pose.y;
-    reaper_rw::mclNudge(x, y, diag_.estimate.x, diag_.estimate.y, diag_.spread_x, diag_.spread_y);
-    return {x - s.pose.x, y - s.pose.y, true};
+    return {nudge(s.pose.x, e.x, e.spread_x), nudge(s.pose.y, e.y, e.spread_y), true};
   }
   // True if a mapped field element is between `sensor` and the wall it faces, at pose `s`.
   bool sensor_blocked(const Sample& s, Sensor sensor) const {
@@ -392,15 +392,14 @@ class Engine {
     const double d = raw_inches * m.scale;
     if (!m.port || !distance_valid(d))
       return {};
-    double value = 0;
-    int axis = reaper_rw::distanceResetPosition(s.pose.x, s.pose.y, s.pose.theta, m.x, m.y, m.angle, d,
-                                                config_.field_half_size, config_.max_angle,
-                                                config_.corner_margin, value);
-    double delta = value - (axis == 1 ? s.pose.x : s.pose.y);
-    if (!axis || !std::isfinite(value) || std::abs(value) >= config_.field_half_size ||
+    using reaper::walls::Axis;
+    const auto f = reaper::walls::fix(s.pose.x, s.pose.y, s.pose.theta, m.x, m.y, m.angle, d,
+                                      config_.field_half_size, config_.max_angle, config_.corner_margin);
+    const double delta = f.value - (f.axis == Axis::X ? s.pose.x : s.pose.y);
+    if (f.axis == Axis::None || !std::isfinite(f.value) || std::abs(f.value) >= config_.field_half_size ||
         (config_.reset_max_jump > 0 && std::abs(delta) > config_.reset_max_jump))
       return {};
-    return {axis == 1 ? delta : 0, axis == 2 ? delta : 0, true};
+    return {f.axis == Axis::X ? delta : 0, f.axis == Axis::Y ? delta : 0, true};
   }
 
  private:
@@ -409,6 +408,14 @@ class Engine {
            std::isfinite(s.motion_x) && std::isfinite(s.motion_y);
   }
   bool distance_valid(double d) const { return std::isfinite(d) && d >= 1.5 && d <= config_.max_range; }
+  // How far to move one axis toward the filter's estimate this update: only when the filter is sure of that
+  // axis (spread under 2 in) and agrees to within a foot, and never more than 0.15 in, so moves never jump.
+  static double nudge(double now, double estimate, double spread) {
+    const double gap = estimate - now;
+    if (spread > 2.0 || std::abs(gap) < 0.02 || std::abs(gap) > 12.0) return 0;
+    return std::clamp(gap * 0.15, -0.15, 0.15);
+  }
+  reaper::ParticleFilter filter_;
   Config config_;
   Diagnostics diag_;
   Sample previous_;
