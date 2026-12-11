@@ -345,6 +345,7 @@ void enable() {
 }
 void disable() {
   post(Action::Disable);
+  if (!worker && hardware.CLAW_MOTOR) claw.move(0);  // a directly driven claw stops too
 }
 void hold_current() {
   post(Action::Hold);
@@ -380,6 +381,10 @@ void driver_update(bool up, bool down, bool return_pressed) {
   previous_driver_both = both;
 }
 void claw_driver_update(int power) {
+  if (!worker) {  // no lift on this robot (or it failed to start): drive the claw motor directly
+    if (hardware.CLAW_MOTOR) claw.move(pros::competition::is_disabled() ? 0 : std::clamp(power, -127, 127));
+    return;
+  }
   reaper::KillSafeGuard<pros::Mutex> guard(mailbox);
   manual_claw = std::clamp(power, -127, 127);
   claw_heartbeat = pros::millis();

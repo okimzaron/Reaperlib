@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Reaper Docs · Za'Ron Lee</title>
-  <meta name="description" content="Documentation for Reaper 1.0 beta: a VEX V5 PROS template with a lift controller, sequences, distance-sensor localization, a touch dashboard and custom driver controls.">
+  <meta name="description" content="Documentation for Reaper 2: a VEX V5 PROS template with a lift controller, sequences, distance-sensor localization, a touch dashboard and custom driver controls.">
   <meta name="theme-color" content="#0f0a18">
   <link rel="icon" href="../assets/img/reaper-logo.webp" type="image/webp">
   <script>try{var t=localStorage.getItem('reaper-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
@@ -21,7 +21,7 @@
     <div class="container r-nav" style="width:min(1360px, 100% - 32px)">
       <a class="r-brand" href="../">
         <img src="../assets/img/reaper-logo.webp" alt="">
-        Reaper <small>v1.0 beta</small>
+        Reaper <small>v2.0 dev</small>
       </a>
       <nav class="r-links" id="r-links" aria-label="Reaper">
         <a href="../#features">Features</a>
@@ -60,41 +60,41 @@
 
       <div class="nav-group">
         <h4>Getting started</h4>
-        <a href="#introduction" data-keywords="overview about ez features beta">Introduction</a>
+        <a href="#introduction" data-keywords="overview about features reaper 2">Introduction</a>
         <a href="#installation" data-keywords="download github zip pros install vs code build upload pros mu">Installation</a>
-        <a href="#structure" data-keywords="files folders robot_hardware robot_controls field_map team routes sd card settings where structure feature file layout">Project layout</a>
+        <a href="#structure" data-keywords="files folders robot_hardware robot_controls field_map team routes settings where structure feature file layout core reaper">Project layout</a>
         <a href="#first-boot" data-keywords="checklist imu calibrate rumble motors page stand">First boot checklist</a>
       </div>
       <div class="nav-group">
         <h4>Setup</h4>
         <a href="#hardware" data-keywords="ports motors imu wheel rpm tracker tracking wheels distance robot_hardware wheel sizes">Hardware configuration</a>
-        <a href="#controls" data-keywords="buttons robot_controls button map arcade tank drive style deadband curve controller screen down b test">Driver controls</a>
+        <a href="#controls" data-keywords="buttons robot_controls button map arcade tank drive style deadband curve controller screen down b test own button">Driver controls</a>
         <a href="#brain-screen" data-keywords="splash dashboard routes motors sensors team logo colors theme lvgl">Brain screen</a>
       </div>
       <div class="nav-group">
         <h4>Autonomous</h4>
-        <a href="#autons" data-keywords="routes match_routes skills_routes register selector auton sd card odom_xyt_set">Writing autons</a>
-        <a href="#motions" data-keywords="drive turn swing point odom pid_wait chain quick until velocity estimate">Motions</a>
-        <a href="#auton-mechanisms" data-keywords="lift claw move_to wait_until_settled sequence auton">Mechanisms in a route</a>
+        <a href="#autons" data-keywords="routes match_routes skills_routes register selector auton start_at reaper::Route">Writing autons</a>
+        <a href="#motions" data-keywords="drive turn swing drive_to back_to face path push pause wait wait_until odometry boomerang pure pursuit">Motions</a>
+        <a href="#auton-mechanisms" data-keywords="lift claw lift_to lift_wait claw_close claw_open roller_for roller_to_color sequence auton">Mechanisms in a route</a>
         <a href="#example-auton" data-keywords="example auton route showcase sample odom swing lift claw sequence pure pursuit boomerang">Example auton</a>
         <a href="#start-check" data-keywords="start position pose placement check move guidance placed rumble start_check auto correct">Start position check</a>
         <a href="#alliance" data-keywords="alliance red blue flip mirror rotate symmetry field_symmetry swing heading">Alliance &amp; field flip</a>
-        <a href="#tuning" data-keywords="pid tune p i d overshoot oscillate exit conditions pid constants exit conditions slew default_constants kp kd stuck detection">Tuning</a>
+        <a href="#tuning" data-keywords="pid tune gains_set exit_set overshoot oscillate exit conditions slew odom_set default_constants kp kd stall stuck detection">Tuning</a>
         <a href="#autotune" data-keywords="auto tuner autotune automatic pid kp kd drive heading turn swing graph">Auto-tuner</a>
         <a href="#feedforward" data-keywords="feedforward ks kv static friction battery compensation characterization measure">Feedforward</a>
       </div>
       <div class="nav-group">
         <h4>Mechanisms</h4>
         <a href="#lift" data-keywords="lift pid tune kp kd ki kg lift calibrate max_height presets gravity gain scheduling faults rotation sensor lift.hpp lift_settings">Lift</a>
-        <a href="#pistons" data-keywords="claw piston pneumatics solenoid piston group button_toggle pneumatic claw claw_piston claw_toggle toggle">Claw &amp; pistons</a>
+        <a href="#pistons" data-keywords="claw piston pneumatics solenoid piston group pneumatic claw claw_piston claw claw_close toggle">Claw &amp; pistons</a>
         <a href="#sequences" data-keywords="sequence steps lift claw pneumatic wait background">Sequences</a>
-        <a href="#roller" data-keywords="roller optical color alliance red blue yellow hue seek maintain">Roller</a>
+        <a href="#roller" data-keywords="roller optical color alliance red blue yellow hue seek maintain roller_for spin manual no sensor">Roller</a>
         <a href="#auto-clamp" data-keywords="auto clamp claw distance sensor grab hold pin cup automatic">Auto clamp</a>
       </div>
       <div class="nav-group">
         <h4>Localization</h4>
         <a href="#localization" data-keywords="mcl particle filter distance sensor coordinates field walls">Localization</a>
-        <a href="#wall-resets" data-keywords="settle pid_wait wait_quiet distance reset wall snap dsr reset result median">Wall resets</a>
+        <a href="#wall-resets" data-keywords="settle wait wait_quiet distance reset wall snap dsr reset result median">Wall resets</a>
         <a href="#contact-resets" data-keywords="contact reset aligner goal match loader bounce odometry snap field_map contact">Contact resets</a>
         <a href="#field-map" data-keywords="field_map obstacles circles segments goals barriers margin">Field map</a>
         <a href="#slip" data-keywords="slip wheel spin pushed shoved confident lost confidence tracking wheel">Slip &amp; confidence</a>
@@ -102,12 +102,12 @@
       <div class="nav-group">
         <h4>Diagnostics</h4>
         <a href="#vmp" data-keywords="vmp imu still quiet hit impact tipping lift sway sensors page csv">VMP</a>
-        <a href="#diagnostics" data-keywords="terminal console messages motor monitor imu checks">Terminal &amp; motor monitor</a>
+        <a href="#diagnostics" data-keywords="terminal console messages motor monitor temperature hot current limit imu checks">Terminal &amp; motor monitor</a>
         <a href="#troubleshooting" data-keywords="problems fixes build errors upload nothing moves lift messages">Troubleshooting</a>
       </div>
       <div class="nav-group">
         <h4>Reference</h4>
-        <a href="#credits" data-keywords="license credits ez-template rw-template pros lvgl lemlib lightlib alex bryan mpl mit help discord github">Credits &amp; help</a>
+        <a href="#credits" data-keywords="license credits ez-template rw-template pros lvgl lemlib lightlib mpl mit help">Credits &amp; help</a>
       </div>
       <p class="docs-empty">No pages match.</p>
     </aside>
@@ -119,11 +119,11 @@
 
       <section class="doc-section" id="introduction" data-title="Introduction">
         <h1>Introduction</h1>
-<p class="lead">Reaper is a VEX V5 code template for PROS. It's built on <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">EZ-Template</a> and adds the things a competition robot needs past the drivetrain: a lift controller, mechanism sequences, distance-sensor localization, a touch-screen dashboard, a controller readout and startup safety checks.</p>
+<p class="lead">Reaper is a VEX V5 code template for PROS with its own drivetrain core. Reaper 1 was built on <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">EZ-Template</a>; Reaper 2 grew out of it and is rewritten as its own code, simpler to read and use, and adds the things a competition robot needs past the drivetrain: a lift controller, mechanism sequences, a roller, distance-sensor localization, a touch-screen dashboard, a controller readout and startup safety checks.</p>
 <p>Built for the 2026–27 VEX V5 season, <strong>Override</strong>.</p>
 <h3 id="whats-included">What's included</h3>
-<table class="api-table"><thead><tr><th>Area</th><th>What you get</th></tr></thead><tbody><tr><td>Drivetrain</td><td>Everything EZ-Template 4.0 does: PID drive/turn/swing, odometry, boomerang, pure pursuit, a PID tuner and joystick curves. Exit conditions are reworked to catch a robot that's stuck or pushed.</td></tr><tr><td>Setup</td><td>All ports and sensor positions in one file, <code>robot_hardware.hpp</code>. All driver buttons in another, <code>robot_controls.hpp</code>. Duplicate buttons fail the build.</td></tr><tr><td>Lift</td><td>One background controller with travel limits, named presets, optional rotation sensor, gravity compensation, gain scheduling and fault detection.</td></tr><tr><td>Sequences</td><td>Lift, claw, pneumatic and wait steps that run in order without blocking your code.</td></tr><tr><td>Pneumatics</td><td><code>ez::Piston</code> plus <code>ez::PistonGroup</code> for pistons that fire together.</td></tr><tr><td>Localization</td><td>Up to four distance sensors correct the robot's X/Y position against the field walls.</td></tr><tr><td>Brain screen</td><td>An animated scythe splash during calibration, then a touch dashboard with Home, Routes (15 match + 3 skills slots, red/blue alliance), Motors and Sensors pages.</td></tr><tr><td>Controller</td><td>Live X/Y, heading and lift position on the controller screen.</td></tr><tr><td>Testing</td><td><strong>Down + B</strong> runs the selected auton when no field is connected. Press it again to cancel.</td></tr><tr><td>Diagnostics</td><td>Motor monitor, IMU motion monitor (VMP: still / hit / tip / lift-sway detection) and clear startup messages.</td></tr></tbody></table>
-<div class="callout"><b>Beta</b><p>Reaper 1.0 is still in beta. Test every setting on your own robot before you compete with it. Every port ships set to <code>0</code> (disabled), so nothing moves until you configure it.</p></div>
+<table class="api-table"><thead><tr><th>Area</th><th>What you get</th></tr></thead><tbody><tr><td>Drivetrain</td><td>Reaper's own: PID drive / turn / swing, odometry with one or two IMUs and optional tracking wheels, <code>drive_to</code> with boomerang curves, <code>path</code> (pure pursuit), slew, kS feedforward, battery compensation, and exit conditions that catch a robot that's stuck or pushed.</td></tr><tr><td>Routes</td><td>Written in plain verbs: <code>drive(24_in)</code>, <code>turn_to(90_deg)</code>, <code>drive_to(24_in, 48_in, 90_deg)</code>, <code>lift_to("High")</code>, <code>claw_close()</code>, <code>roller_for(400_ms)</code>. Blue mirrors automatically.</td></tr><tr><td>Setup</td><td>Ports in one short list, <code>robot_hardware.hpp</code>. Buttons in another, <code>robot_controls.hpp</code>. A wrong or repeated port or button stops the build with a message saying which.</td></tr><tr><td>Lift</td><td>One background controller with travel limits, named presets, optional rotation sensor, gravity compensation, gain scheduling and fault detection.</td></tr><tr><td>Sequences</td><td>Lift, claw, pneumatic and wait steps that run in order without blocking your code.</td></tr><tr><td>Claw &amp; pistons</td><td>Motor claw, piston claw or both, with an optional auto clamp. <code>reaper::Piston</code> and <code>reaper::PistonGroup</code> for everything else.</td></tr><tr><td>Roller</td><td>Drive it by hand or by time with no sensor, or add an optical sensor to turn it to your alliance colour.</td></tr><tr><td>Localization</td><td>Up to four distance sensors correct X/Y against the field walls with Reaper's own particle filter.</td></tr><tr><td>Brain screen</td><td>An animated scythe splash during calibration, then a touch dashboard: Home, Routes (15 match + 3 skills, red/blue), Motors (temperature, hottest reading, overheating and current limiting) and Sensors.</td></tr><tr><td>Controller</td><td>Live X/Y, heading and lift position on the controller screen.</td></tr><tr><td>Testing</td><td><strong>Down + B</strong> runs the selected auton when no field is connected. Press it again to cancel.</td></tr><tr><td>Diagnostics</td><td>Motor monitor, IMU motion monitor (VMP: still / hit / tip / lift-sway detection), slip detection and clear startup messages.</td></tr></tbody></table>
+<div class="callout"><b>In development</b><p>Reaper 2 is still being tested on the robot. Test every setting on your own robot before you compete with it. Every port ships set to <code>0</code> (not used), so nothing moves until you configure it.</p></div>
       </section>
 
       <section class="doc-section" id="installation" data-title="Installation">
@@ -136,15 +136,16 @@
       <section class="doc-section" id="structure" data-title="Project layout">
         <h2>Project layout</h2>
 <p>The files you'll actually edit:</p>
-<table class="api-table"><thead><tr><th>Path</th><th>What's in it</th></tr></thead><tbody><tr><td><code>include/robot_hardware.hpp</code></td><td>Your ports and sensor positions</td></tr><tr><td><code>include/robot_controls.hpp</code></td><td>Your controller buttons and drive style</td></tr><tr><td><code>include/field_map.hpp</code></td><td>Field elements that block distance sensors (per game)</td></tr><tr><td><code>include/Reaper-Template/</code></td><td>One file per feature. Each opens with a SETTINGS section that is yours to edit: lift travel limit and PID in <code>lift.hpp</code>, colour thresholds in <code>roller.hpp</code>, VMP limits in <code>vmp.hpp</code>, and so on</td></tr><tr><td><code>src/main.cpp</code></td><td><code>initialize()</code>, <code>autonomous()</code> and <code>opcontrol()</code></td></tr><tr><td><code>src/autons.cpp</code></td><td>PID constants and motion defaults</td></tr><tr><td><code>src/routes/</code></td><td>Your match and skills routes</td></tr><tr><td><code>src/team/</code></td><td>Your team name, logo and dashboard colors (4588G example)</td></tr><tr><td><code>sd-card/</code></td><td>Optional SD card files (selected auton, joystick curves)</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Path</th><th>What's in it</th></tr></thead><tbody><tr><td><code>include/robot_hardware.hpp</code></td><td>Your ports and sensor positions: one line each</td></tr><tr><td><code>include/robot_controls.hpp</code></td><td>Your controller buttons and drive feel: one line each</td></tr><tr><td><code>include/field_map.hpp</code></td><td>Field elements that block distance sensors (per game)</td></tr><tr><td><code>include/Reaper-Template/</code></td><td>One file per feature. Each opens with a SETTINGS section that is yours to edit: lift travel limit and PID in <code>lift.hpp</code>, colour thresholds in <code>roller.hpp</code>, VMP limits in <code>vmp.hpp</code>, and so on</td></tr><tr><td><code>src/autons.cpp</code></td><td>PID gains, exit conditions and motion settings (<code>default_constants()</code>)</td></tr><tr><td><code>src/routes/</code></td><td>Your match and skills routes</td></tr><tr><td><code>src/team/</code></td><td>Your team name, logo and dashboard colors (4588G example)</td></tr><tr><td><code>src/main.cpp</code></td><td><code>initialize()</code>, <code>autonomous()</code> and <code>opcontrol()</code>. Rarely needs changing</td></tr></tbody></table>
 <h3 id="where-settings-live">Where each setting lives</h3>
 <p>Every setting has one home, decided by what it is:</p>
-<table class="api-table"><thead><tr><th>What you're setting</th><th>Where</th></tr></thead><tbody><tr><td>Ports, sensor positions, wheel size, claw type (motor or pneumatic)</td><td><code>include/robot_hardware.hpp</code></td></tr><tr><td>Controller buttons, drive style, stick feel</td><td><code>include/robot_controls.hpp</code></td></tr><tr><td>Field elements and contact points (per game)</td><td><code>include/field_map.hpp</code></td></tr><tr><td>How a feature behaves (thresholds, limits, on / off)</td><td>The SETTINGS section at the top of that feature's file in <code>include/Reaper-Template/</code></td></tr><tr><td>PID constants, exit conditions, feedforward</td><td><code>default_constants()</code> in <code>src/autons.cpp</code></td></tr><tr><td>Routes</td><td><code>src/routes/</code></td></tr><tr><td>Team name, logo, colors</td><td><code>src/team/team_theme.hpp</code></td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>What you're setting</th><th>Where</th></tr></thead><tbody><tr><td>Ports, sensor positions, wheel size, tracking wheels, claw type</td><td><code>include/robot_hardware.hpp</code></td></tr><tr><td>Controller buttons, drive style, stick feel</td><td><code>include/robot_controls.hpp</code></td></tr><tr><td>Field elements and contact points (per game)</td><td><code>include/field_map.hpp</code></td></tr><tr><td>How a feature behaves (thresholds, limits, on / off)</td><td>The SETTINGS section at the top of that feature's file in <code>include/Reaper-Template/</code></td></tr><tr><td>PID gains, exit conditions, slew, feedforward, <code>drive_to</code> / <code>path</code> settings</td><td><code>default_constants()</code> in <code>src/autons.cpp</code></td></tr><tr><td>Default speeds for route verbs</td><td>SETTINGS at the top of <code>include/reaper/route_verbs.hpp</code></td></tr><tr><td>Routes</td><td><code>src/routes/</code></td></tr><tr><td>Team name, logo, colors</td><td><code>src/team/team_theme.hpp</code></td></tr></tbody></table>
 <h3 id="feature-files">How a feature file is laid out</h3>
-<p>Each Reaper feature is one header in <code>include/Reaper-Template/</code>, read top to bottom:</p>
+<p>Each Reaper feature is one header, read top to bottom:</p>
 <ol class="steps"><li><strong>SETTINGS</strong><p>Yours to edit. The feature's switches and numbers, each with a comment saying what it does.</p></li><li><strong>WHAT YOU CALL</strong><p>The functions your routes and driver code use, like <code>slip::slipping()</code> or <code>lift::move_to()</code>.</p></li><li><strong>HOW IT WORKS</strong><p>The inner workings. You don't need to read or change it.</p></li></ol>
 <table class="api-table"><thead><tr><th>File</th><th>Its SETTINGS cover</th></tr></thead><tbody><tr><td><code>lift.hpp</code></td><td>Travel limit, presets, PID, gravity compensation (plus sequences)</td></tr><tr><td><code>roller.hpp</code></td><td>Colour hue windows, confirm time, LED brightness</td></tr><tr><td><code>auto_clamp.hpp</code></td><td>Detect / clear distances, grip power</td></tr><tr><td><code>vmp.hpp</code></td><td>Still, hit, tipping and lift-sway limits</td></tr><tr><td><code>slip.hpp</code></td><td>How big a disagreement counts as a slip</td></tr><tr><td><code>start_check.hpp</code></td><td>When the robot counts as placed, auto-correct limits</td></tr><tr><td><code>alliance.hpp</code></td><td><code>FIELD_SYMMETRY</code> for this season's field</td></tr><tr><td><code>localization.hpp</code></td><td>Nothing: its ports are in <code>robot_hardware.hpp</code>, its obstacles in <code>field_map.hpp</code></td></tr></tbody></table>
-<p>A feature that runs in the background also has a <code>.cpp</code> of the same name in <code>src/Reaper-Template/</code>, which runs its task. The rest of <code>include/Reaper-Template/</code> and <code>src/Reaper-Template/</code> is EZ-Template's drive code (unchanged apart from lines tagged <code>[Reaper]</code>) and RW-Template's particle filter (<code>rw_mcl</code>, <code>rw_utils</code>). Every file Reaper wrote starts with a one-line <code>// [Reaper]</code> tag; the explanations live here on the site, not in the code. <code>licenses/</code> holds the licenses for everything Reaper builds on.</p>
+<p><strong>Reaper's core</strong> lives in <code>include/reaper/</code> and <code>src/reaper/</code>: units (<code>24_in</code>, <code>90_deg</code>, <code>0.5_s</code>), the PID, the drivetrain and odometry, route verbs, the particle filter and wall maths, pistons, the route list, locks and the dashboard. You use it through the route verbs and <code>chassis</code>; you don't need to edit it.</p>
+<p>Every file Reaper wrote starts with a one-line <code>// [Reaper]</code> tag; the explanations live here on the site. Code without the tag is PROS or LVGL. <code>licenses/</code> holds the licenses for everything Reaper builds on.</p>
       </section>
 
       <section class="doc-section" id="first-boot" data-title="First boot checklist">
@@ -156,49 +157,93 @@
 
       <section class="doc-section" id="hardware" data-title="Hardware configuration">
         <h2>Hardware configuration</h2>
-<p>All wiring and sensor positions live in <code>include/robot_hardware.hpp</code>, between the <code>SETTINGS</code> and <code>END SETTINGS</code> markers. Edit that section, rebuild and upload. Don't change ports anywhere else.</p>
-<h3 id="port-rules">Rules for every port</h3>
-<ul class="bullets"><li><strong><code>0</code> means disabled.</strong> The device isn't created and nothing tries to talk to it.</li><li><strong>Smart ports are 1 to 21.</strong></li><li><strong>A negative motor port reverses that motor.</strong> Fix direction here, not by negating power in your code. Doing both cancels out.</li><li><strong>Never use one port for two devices.</strong> The Motors page marks a port used twice as <code>USED</code>.</li></ul>
-<h3 id="drive-ports">Drivetrain</h3>
-<pre data-copy><code><span class="tok-kw">static</span> <span class="tok-kw">inline</span> <span class="tok-kw">const</span> std::vector&lt;<span class="tok-kw">int</span>&gt; DRIVE_LEFT_PORTS{<span class="tok-num">-1</span>, <span class="tok-num">-2</span>, <span class="tok-num">-3</span>};   <span class="tok-com">// negative = reversed</span>
-<span class="tok-kw">static</span> <span class="tok-kw">inline</span> <span class="tok-kw">const</span> std::vector&lt;<span class="tok-kw">int</span>&gt; DRIVE_RIGHT_PORTS{<span class="tok-num">4</span>, <span class="tok-num">5</span>, <span class="tok-num">6</span>};
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-kw">double</span> DRIVE_WHEEL_DIAMETER = ez::wheel::NEW_325;  <span class="tok-com">// inches</span>
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-kw">double</span> DRIVE_WHEEL_RPM = <span class="tok-num">450.0</span>;      <span class="tok-com">// speed at the wheel, after gearing</span>
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-kw">int</span> IMU_1_PORT = <span class="tok-num">10</span>;</code></pre>
-<p><code>DRIVE_WHEEL_RPM</code> is the RPM at the <strong>wheel</strong>, after gearing. A 600 RPM cartridge geared 36:48 is 450.</p>
+<p class="lead">Every port and sensor position lives in one short list: <code>include/robot_hardware.hpp</code>. One setting per line, nothing else to edit. Change it, rebuild, upload.</p>
+<pre data-copy><code><span class="tok-kw">struct</span> Hardware : reaper::HardwareNames {
+  <span class="tok-com">// Drive</span>
+  Ports DRIVE_LEFT = {-<span class="tok-num">1</span>, <span class="tok-num">2</span>, -<span class="tok-num">3</span>};   <span class="tok-com">// left motors</span>
+  Ports DRIVE_RIGHT = {<span class="tok-num">4</span>, -<span class="tok-num">5</span>, <span class="tok-num">6</span>};   <span class="tok-com">// right motors</span>
+  <span class="tok-kw">double</span> WHEEL_SIZE = NEW_325;
+  <span class="tok-kw">double</span> WHEEL_RPM = <span class="tok-num">450</span>;           <span class="tok-com">// wheel speed after gearing</span>
+  <span class="tok-kw">double</span> TRACK_WIDTH = <span class="tok-num">11.5</span>;        <span class="tok-com">// in, middle of the left wheels to middle of the right</span>
+
+  <span class="tok-com">// IMUs: one is enough. IMU_2 takes over if IMU_1 fails.</span>
+  <span class="tok-kw">int</span> IMU_1 = <span class="tok-num">10</span>;
+  <span class="tok-kw">int</span> IMU_2 = <span class="tok-num">0</span>;
+  ...
+};</code></pre>
+<h3 id="port-rules">Port rules</h3>
+<ul class="bullets"><li>Smart ports are <code>1</code>-<code>21</code>. <code>0</code> means not used, and every port ships at <code>0</code>.</li><li>A <strong>negative motor port</strong> reverses that motor: <code>-3</code> is port 3, reversed.</li><li>3-wire ports are written <code>'A'</code> to <code>'H'</code> (with the quotes).</li><li>The build checks every port. A port out of range, the same port twice where it matters, or a tracking wheel with no port stops the build with a message naming the setting, e.g. <code>robot_hardware.hpp: IMU_1 and IMU_2 need different ports.</code></li></ul>
+<h3 id="drive-ports">Drive</h3>
+<table class="api-table"><thead><tr><th>Setting</th><th>What it is</th></tr></thead><tbody><tr><td><code>DRIVE_LEFT</code>, <code>DRIVE_RIGHT</code></td><td>The drive motors on each side, e.g. <code>{-1, 2, -3}</code>. Up to 8 per side. Push both sticks forward: if a side runs backwards, flip the signs on that side.</td></tr><tr><td><code>WHEEL_SIZE</code></td><td>Use a measured size (below), not the number printed on the wheel.</td></tr><tr><td><code>WHEEL_RPM</code></td><td>How fast the <strong>wheels</strong> turn at full power after gearing: 600 rpm blue cartridges geared 36:48 give 450.</td></tr><tr><td><code>TRACK_WIDTH</code></td><td>Inches from the middle of the left wheels to the middle of the right. Used for heading if no IMU works, and by slip detection. <code>0</code> = not measured.</td></tr></tbody></table>
 <h3 id="wheel-sizes">Wheel sizes</h3>
-<p>The size printed on a wheel isn't its real rolling diameter, and odometry is only as accurate as this number. Use the measured values in <code>ez::wheel</code> (from LemLib) for the drive and tracking wheels:</p>
-<table class="api-table"><thead><tr><th>Name</th><th>Diameter (in)</th><th>Name</th><th>Diameter (in)</th></tr></thead><tbody><tr><td><code>NEW_2</code></td><td>2.125</td><td><code>NEW_325</code></td><td>3.25</td></tr><tr><td><code>NEW_275</code></td><td>2.75</td><td><code>NEW_325_HALF</code></td><td>3.246</td></tr><tr><td><code>NEW_275_HALF</code></td><td>2.744</td><td><code>OLD_325</code>, <code>OLD_325_HALF</code></td><td>3.25, 3.246</td></tr><tr><td><code>OLD_275</code></td><td>2.75</td><td><code>NEW_4</code></td><td>4.0</td></tr><tr><td><code>OLD_275_HALF</code></td><td>2.74</td><td><code>NEW_4_HALF</code></td><td>3.995</td></tr><tr><td></td><td></td><td><code>OLD_4</code>, <code>OLD_4_HALF</code></td><td>4.18, 4.175</td></tr></tbody></table>
-<p><code>NEW</code> is the current VEX omni wheel, <code>OLD</code> the previous generation, <code>HALF</code> the half-cut versions. The old 4" wheel really is 4.18", so picking the wrong one is off by about 3 inches over a 72-inch drive.</p>
-<h3 id="mechanism-ports">Mechanisms</h3>
-<table class="api-table"><thead><tr><th>Setting</th><th>Meaning</th></tr></thead><tbody><tr><td><code>LIFT_LEFT_PORT</code>, <code>LIFT_RIGHT_PORT</code></td><td>The two lift motors. They normally have opposite signs, because they face each other.</td></tr><tr><td><code>CLAW_PORT</code></td><td>Motor claw. <code>0</code> = none.</td></tr><tr><td><code>CLAW_PISTON_PORT</code></td><td>Pneumatic claw: 3-wire port <code>'A'</code>..<code>'H'</code>. <code>0</code> = none. Use it instead of, or as well as, <code>CLAW_PORT</code>.</td></tr><tr><td><code>CLAW_PISTON_EXPANDER</code></td><td>Smart port of a 3-wire expander the claw piston is on. <code>0</code> = brain ports.</td></tr><tr><td><code>CLAW_PISTON_EXTENDED_CLOSES</code></td><td><code>true</code> if extending the piston closes the claw; <code>false</code> if it opens it.</td></tr><tr><td><code>CLAW_DISTANCE_PORT</code></td><td>Optional distance sensor looking into the claw. See <a class="ez-link" href="#auto-clamp">Auto clamp</a>.</td></tr><tr><td><code>LIFT_ROTATION_PORT</code></td><td>Optional rotation sensor on the lift. <code>0</code> uses the motor encoders instead.</td></tr><tr><td><code>LIFT_MOTOR_DEGREES_PER_SENSOR_DEGREE</code></td><td>Converts rotation sensor degrees into motor degrees. Signed: negative if the sensor counts the other way.</td></tr><tr><td><code>ROLLER_MOTOR_PORT</code>, <code>ROLLER_OPTICAL_PORT</code>, <code>ROLLER_POWER</code></td><td>Optional color roller. See <a class="ez-link" href="#roller">Roller</a>.</td></tr></tbody></table>
+<p>VEX wheels are not exactly the size printed on them, and odometry is only as accurate as this number. Write the name with no prefix:</p>
+<table class="api-table"><thead><tr><th>Name</th><th>Wheel</th><th>Diameter (in)</th></tr></thead><tbody><tr><td><code>NEW_275</code></td><td>2.75" (current)</td><td>2.75</td></tr><tr><td><code>NEW_325</code></td><td>3.25" (current)</td><td>3.25</td></tr><tr><td><code>NEW_4</code></td><td>4" (current)</td><td>4.0</td></tr><tr><td><code>OLD_275</code></td><td>2.75" (old style)</td><td>2.75</td></tr><tr><td><code>OLD_325</code></td><td>3.25" (old style)</td><td>3.25</td></tr><tr><td><code>OLD_4</code></td><td>4" (old style)</td><td>4.18</td></tr><tr><td><code>NEW_2</code></td><td>2" omni</td><td>2.125</td></tr><tr><td><code>..._HALF</code></td><td>Half-cut versions, e.g. <code>NEW_325_HALF</code></td><td>slightly smaller</td></tr></tbody></table>
 <h3 id="imu-ports">IMUs</h3>
-<table class="api-table"><thead><tr><th>Setting</th><th>Meaning</th></tr></thead><tbody><tr><td><code>IMU_1_PORT</code></td><td>IMU 1, on the chassis. Gives the robot its heading for turns, odometry and localization. One IMU here is all most robots need.</td></tr><tr><td><code>IMU_2_PORT</code></td><td>Optional IMU 2, a backup on the chassis. Heading comes from IMU 1; if IMU 1 is unplugged or freezes, Reaper switches to IMU 2. Leave at <code>0</code> if you only have one.</td></tr><tr><td><code>LIFT_IMU_PORT</code></td><td>Optional lift IMU, watched by <a class="ez-link" href="#vmp">VMP</a> for the lift-sway warning only. Never used for heading.</td></tr><tr><td><code>VMP_CONSOLE_CSV</code></td><td><code>true</code> prints VMP data to the terminal as CSV.</td></tr></tbody></table>
-<h3 id="distance-ports">Distance sensors</h3>
-<p>Each <code>localization::Mount</code> is <code>{port, x, y, heading, scale}</code>, measured from the robot's <strong>turning center</strong> to the sensor's face. +X is right, +Y is forward, and heading is clockwise from forward (front <code>0</code>, right <code>90</code>, back <code>180</code>, left <code>270</code>). Leave <code>scale</code> at <code>1.0</code> unless a sensor reads consistently long or short.</p>
-<table class="api-table"><thead><tr><th>Setting</th><th>Meaning</th></tr></thead><tbody><tr><td><code>FIELD_HALF_SIZE</code></td><td>Half the field width in inches, from the center to the wall.</td></tr><tr><td><code>DISTANCE_SENSOR_DELAY_MS</code></td><td>How old a distance reading is by the time you get it.</td></tr><tr><td><code>DISTANCE_RESET_MAX_JUMP</code></td><td>Biggest position correction, in inches, a wall reset may make.</td></tr><tr><td><code>DISTANCE_MIN_CONFIDENCE</code></td><td>Ignore readings the sensor rates below this (0-63, past 200 mm only). <code>0</code> = off.</td></tr></tbody></table>
-<p>More in <a class="ez-link" href="#localization">Localization</a>.</p>
+<table class="api-table"><thead><tr><th>Setting</th><th>What it is</th></tr></thead><tbody><tr><td><code>IMU_1</code></td><td>The IMU that gives the heading. One IMU is all you need.</td></tr><tr><td><code>IMU_2</code></td><td>Optional backup. If IMU 1 stops answering, heading carries on from IMU 2 with no jump.</td></tr><tr><td><code>LIFT_IMU</code></td><td>Optional IMU on the lift, only for the lift-sway warning (<a class="ez-link" href="#vmp">VMP</a>).</td></tr></tbody></table>
 <h3 id="tracking-wheels">Tracking wheels</h3>
-<pre data-copy><code><span class="tok-com">//                         enabled, type,                         smart_port, ADI pair, diameter, offset, ratio</span>
-LEFT_TRACKER{  <span class="tok-kw">true</span>, hardware::TrackerType::Rotation, <span class="tok-num">13</span>,         {<span class="tok-num">0</span>, <span class="tok-num">0</span>},   <span class="tok-num">2.75</span>,     <span class="tok-num">4.0</span>,    <span class="tok-num">1.0</span>};</code></pre>
-<table class="api-table"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>enabled</code></td><td>Leave <code>false</code> until the rest is filled in correctly.</td></tr><tr><td><code>type</code></td><td><code>Rotation</code> (V5 rotation sensor), <code>ADI</code> (encoder on the brain's 3-wire ports) or <code>ExpanderADI</code> (encoder on a 3-wire expander).</td></tr><tr><td><code>smart_port</code></td><td>The rotation sensor's port, or the expander's port. Ignored for <code>ADI</code>.</td></tr><tr><td><code>adi_ports</code></td><td>Encoder channels, for example <code>{'A', 'B'}</code>. <code>{0, 0}</code> for <code>Rotation</code>.</td></tr><tr><td><code>diameter</code></td><td>Tracking wheel diameter in inches.</td></tr><tr><td><code>offset</code></td><td>Distance from the tracking wheel to the turning center, in inches.</td></tr><tr><td><code>ratio</code></td><td>Gear ratio between the wheel and the sensor.</td></tr></tbody></table>
-<div class="callout"><b>After you change anything</b><p>Rebuild and upload, check that every configured motor is green on the brain's <strong>Motors</strong> page, and read the terminal (<code>pros terminal</code>) for <code>[Lift]</code>, <code>[VMP]</code> or <code>[Reaper]</code> messages about rejected settings.</p></div>
+<p>Optional. With none, odometry uses the drive motors. Each tracker is one line, built with one of these. <code>offset</code> is inches sideways from the turning centre, <strong>+ = right</strong>, so a left wheel is negative:</p>
+<pre data-copy><code>Tracker LEFT_TRACKER = <span class="tok-fn">rotation</span>(<span class="tok-num">13</span>, NEW_275, -<span class="tok-num">4.0</span>);           <span class="tok-com">// rotation sensor on port 13</span>
+Tracker RIGHT_TRACKER = <span class="tok-fn">adi</span>(<span class="tok-str">'A'</span>, <span class="tok-str">'B'</span>, NEW_275, <span class="tok-num">4.0</span>);          <span class="tok-com">// encoder on brain ports A and B</span>
+<span class="tok-com">// Tracker LEFT_TRACKER = expander(5, 'C', 'D', NEW_275, -4.0);  // encoder on a 3-wire expander (port 5)</span>
+<span class="tok-com">// Tracker RIGHT_TRACKER = NO_TRACKER;                           // none</span></code></pre>
+<p>An optional last number is the ratio: wheel turns per sensor turn. Make it negative if the wheel counts backwards when the robot drives forwards, e.g. <code>rotation(13, NEW_275, -4.0, -1)</code>.</p>
+<h3 id="mechanism-ports">Lift, claw and roller</h3>
+<table class="api-table"><thead><tr><th>Setting</th><th>What it is</th></tr></thead><tbody><tr><td><code>LIFT_LEFT</code>, <code>LIFT_RIGHT</code></td><td>Lift motors. They usually face each other, so give them opposite signs: pressing <code>LIFT_UP</code> must make both count up. Both <code>0</code> = no lift.</td></tr><tr><td><code>LIFT_ROTATION</code>, <code>LIFT_SENSOR_RATIO</code></td><td>Optional rotation sensor on the lift, and motor degrees per sensor degree (negative if it counts the other way). See <a class="ez-link" href="#lift">Lift</a>.</td></tr><tr><td><code>CLAW_MOTOR</code></td><td>Motor claw. <code>0</code> = none.</td></tr><tr><td><code>CLAW_PISTON</code>, <code>CLAW_PISTON_EXPANDER</code></td><td>Piston claw on a 3-wire port, and the expander's smart port if it's on one (<code>0</code> = brain). See <a class="ez-link" href="#pistons">Claw &amp; pistons</a>.</td></tr><tr><td><code>CLAW_EXTEND_CLOSES</code></td><td><code>false</code> if pushing the piston out <strong>opens</strong> the claw.</td></tr><tr><td><code>CLAW_DISTANCE</code></td><td>Distance sensor looking into the claw, for the <a class="ez-link" href="#auto-clamp">auto clamp</a>.</td></tr><tr><td><code>ROLLER_MOTOR</code>, <code>ROLLER_OPTICAL</code></td><td>Roller motor, and its optional optical sensor. See <a class="ez-link" href="#roller">Roller</a>.</td></tr><tr><td><code>ROLLER_COLOR_POWER</code></td><td>Speed while turning to a colour (1-127). Button speed is in <code>robot_controls.hpp</code>.</td></tr></tbody></table>
+<h3 id="distance-ports">Distance sensors</h3>
+<p>Up to four, for <a class="ez-link" href="#localization">localization</a> and the <a class="ez-link" href="#start-check">start check</a>. Each is <code>{port, x, y, facing, scale}</code>: x / y are inches from the turning centre (+ = right / forward) to the sensor face, facing is degrees clockwise from forward (0 front, 90 right, 180 back, 270 left), scale corrects a sensor that reads long or short (1 = as is).</p>
+<pre data-copy><code>Distance DISTANCE_FRONT = {<span class="tok-num">15</span>, <span class="tok-num">0.0</span>, <span class="tok-num">6.5</span>, <span class="tok-num">0</span>, <span class="tok-num">1</span>};
+Distance DISTANCE_RIGHT = {<span class="tok-num">16</span>, <span class="tok-num">5.5</span>, <span class="tok-num">0.0</span>, <span class="tok-num">90</span>, <span class="tok-num">1</span>};
+Distance DISTANCE_BACK = {<span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">180</span>, <span class="tok-num">1</span>};    <span class="tok-com">// not fitted</span>
+Distance DISTANCE_LEFT = {<span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">270</span>, <span class="tok-num">1</span>};</code></pre>
+<p>The <strong>Advanced</strong> group at the bottom (field size, sensor delay, biggest wall reset, sensor confidence, VMP CSV output) rarely needs changing.</p>
       </section>
 
       <section class="doc-section" id="controls" data-title="Driver controls">
         <h2>Driver controls</h2>
-<p>Every button is set in one file, <code>include/robot_controls.hpp</code>, the same way ports live in <code>robot_hardware.hpp</code>. Change a binding there, rebuild, upload. Nothing else needs editing.</p>
-<pre data-copy><code><span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button LIFT_UP = btn::R2;      <span class="tok-com">// change to btn::UP, btn::X, ...</span>
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button ROLLER_TO_COLOR = btn::A;</code></pre>
-<ul class="bullets"><li>Button names: <code>btn::L1 L2 R1 R2 UP DOWN LEFT RIGHT X B Y A</code>, or <code>btn::NONE</code> to leave an action unbound.</li><li><strong>The build fails if two driver actions share a button</strong>, with the message <code>two driver actions are mapped to the same button</code>.</li><li>Claw powers are set there too.</li></ul>
-<h3 id="button-map">Button map</h3>
-<table class="api-table"><thead><tr><th>Input</th><th>Action</th></tr></thead><tbody><tr><td>Left stick (up/down)</td><td>Drive forward / back (split arcade)</td></tr><tr><td>Right stick (left/right)</td><td>Turn</td></tr><tr><td><strong>R2</strong> (hold)</td><td>Lift up. Releasing holds the height.</td></tr><tr><td><strong>L2</strong> (hold)</td><td>Lift down. Releasing holds the height.</td></tr><tr><td><strong>Left</strong> (press)</td><td>Lift returns to its start (bottom) position</td></tr><tr><td><strong>R1</strong> (hold)</td><td>Claw forward (pneumatic claw: press to close)</td></tr><tr><td><strong>L1</strong> (hold)</td><td>Claw reverse (pneumatic claw: press to open)</td></tr><tr><td><code>CLAW_TOGGLE</code></td><td>Pneumatic claw: each press opens or closes it. Unbound by default.</td></tr><tr><td><code>AUTO_CLAMP_TOGGLE</code></td><td>Auto clamp on / off during a match. Unbound by default (the clamp is always on when it has a sensor).</td></tr><tr><td><strong>A</strong> (hold)</td><td>Roller turns to the alliance color and holds it; release stops it</td></tr><tr><td><strong>Down + B</strong></td><td>Run / cancel the selected auton (only with no field controller connected)</td></tr></tbody></table>
-<div class="callout warn"><b>Known overlap</b><p>EZ-Template's joystick curve buttons are on by default (<code>CURVE_BUTTONS_ENABLED</code> in <code>robot_controls.hpp</code>) and use <strong>Left/Right</strong> for the left stick curve and <strong>Y/A</strong> for the right. So <strong>Left</strong> (lift return) and <strong>A</strong> (roller) also change a curve, and the change is saved to the SD card. Startup prints each overlap to the terminal. Set <code>CURVE_BUTTONS_ENABLED = false</code> or move them to fix it.</p></div>
+<p class="lead">Every button and the drive feel live in one short list: <code>include/robot_controls.hpp</code>. Change a line, rebuild, upload.</p>
+<pre data-copy><code><span class="tok-kw">struct</span> Controls : reaper::ControllerNames {
+  <span class="tok-com">// Drive                   SplitArcade, SingleArcade, Tank, FlippedSplitArcade, FlippedSingleArcade</span>
+  DriveStyle DRIVE_STYLE = SplitArcade;
+  <span class="tok-kw">int</span> DEADBAND = <span class="tok-num">3</span>;        <span class="tok-com">// stick values below this count as centred (0-127)</span>
+  <span class="tok-kw">int</span> MIN_OUTPUT = <span class="tok-num">0</span>;      <span class="tok-com">// smallest power past the deadband (0 = off)</span>
+  <span class="tok-kw">double</span> CURVE = <span class="tok-num">0.0</span>;      <span class="tok-com">// 0 = straight line, up to 1.0 = finer control near the centre</span>
+
+  <span class="tok-com">// Lift</span>
+  Button LIFT_UP = R2;        <span class="tok-com">// hold</span>
+  Button LIFT_DOWN = L2;      <span class="tok-com">// hold</span>
+  Button LIFT_RETURN = LEFT;  <span class="tok-com">// press: back to the bottom</span>
+
+  <span class="tok-com">// Claw</span>
+  Button CLAW = NONE;         <span class="tok-com">// press: piston claw opens / closes</span>
+  Button CLAW_FORWARD = R1;   <span class="tok-com">// hold: motor claw forward</span>
+  Button CLAW_REVERSE = L1;   <span class="tok-com">// hold: motor claw reverse</span>
+  Button AUTO_CLAMP = NONE;   <span class="tok-com">// press: auto clamp on / off (NONE = always on)</span>
+  <span class="tok-kw">int</span> CLAW_POWER = <span class="tok-num">127</span>;       <span class="tok-com">// motor claw, 0-127</span>
+
+  <span class="tok-com">// Roller</span>
+  Button ROLLER_FORWARD = NONE;  <span class="tok-com">// hold: spin forward</span>
+  Button ROLLER_REVERSE = NONE;  <span class="tok-com">// hold: spin reverse</span>
+  Button ROLLER_TO_COLOR = A;    <span class="tok-com">// hold: turn to the alliance colour (needs the optical sensor)</span>
+  <span class="tok-kw">int</span> ROLLER_POWER = <span class="tok-num">127</span>;
+
+  <span class="tok-com">// Test auton, no field connected: hold both to run / cancel the selected route</span>
+  Button TEST_AUTON_1 = DOWN;
+  Button TEST_AUTON_2 = B;
+};</code></pre>
+<p>Button names: <code>L1 L2 R1 R2 UP DOWN LEFT RIGHT X B Y A</code>, or <code>NONE</code> to leave an action unbound. If two actions share a button the build stops with <code>robot_controls.hpp: two actions use the same button.</code></p>
+<h3 id="button-map">Button map (defaults)</h3>
+<table class="api-table"><thead><tr><th>Input</th><th>Action</th></tr></thead><tbody><tr><td>Left stick (up/down)</td><td>Drive forward / back (split arcade)</td></tr><tr><td>Right stick (left/right)</td><td>Turn</td></tr><tr><td>R2 (hold)</td><td>Lift up. Releasing holds the height.</td></tr><tr><td>L2 (hold)</td><td>Lift down. Releasing holds the height.</td></tr><tr><td>Left (press)</td><td>Lift returns to its start (bottom) position</td></tr><tr><td>R1 / L1 (hold)</td><td>Motor claw forward / reverse. They also close / open a piston claw.</td></tr><tr><td><code>CLAW</code></td><td>Piston claw: each press opens or closes it. Unbound by default.</td></tr><tr><td><code>AUTO_CLAMP</code></td><td>Auto clamp on / off during a match. Unbound by default (the clamp is always on when it has a sensor).</td></tr><tr><td><code>ROLLER_FORWARD</code> / <code>ROLLER_REVERSE</code></td><td>Spin the roller while held. No sensor needed. Unbound by default.</td></tr><tr><td>A (hold)</td><td>Roller turns to the alliance color and holds it; release stops it (needs the optical sensor)</td></tr><tr><td>Down + B</td><td>Run / cancel the selected auton (only with no field controller connected)</td></tr></tbody></table>
 <h3 id="stick-feel">Stick feel</h3>
-<table class="api-table"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>DRIVE_DEADBAND</code></td><td><code>3</code></td><td>Stick values below this count as centered, so a resting stick never creeps.</td></tr><tr><td><code>DRIVE_MIN_OUTPUT</code></td><td><code>0</code> (off)</td><td>The smallest power a stick sends once it's past the deadband, so a light push actually moves the robot. Start at <code>10</code> and raise it until the lightest push just starts the robot rolling.</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>DEADBAND</code></td><td>3</td><td>Stick values below this count as centered, so a resting stick never creeps.</td></tr><tr><td><code>MIN_OUTPUT</code></td><td>0 (off)</td><td>The smallest power a stick sends once past the deadband, so a light push actually moves the robot. Start at 10 and raise it until the lightest push just starts the robot rolling.</td></tr><tr><td><code>CURVE</code></td><td>0.0</td><td>Joystick curve. 0 is a straight line; higher gives finer control near the centre. Full stick is always 127.</td></tr></tbody></table>
 <h3 id="drive-style">Drive style</h3>
-<table class="api-table"><thead><tr><th><code>DriveStyle::</code></th><th>Sticks</th></tr></thead><tbody><tr><td><code>SplitArcade</code> (default)</td><td>Left stick forward/back, right stick turn</td></tr><tr><td><code>SingleArcade</code></td><td>Left stick does both</td></tr><tr><td><code>FlippedSplitArcade</code></td><td>Right stick forward/back, left stick turn</td></tr><tr><td><code>FlippedSingleArcade</code></td><td>Right stick does both</td></tr><tr><td><code>Tank</code></td><td>Left stick left side, right stick right side</td></tr></tbody></table>
-<p>The PID tuner's buttons are in the same file (<code>PID_TUNER_*</code>). They only matter while the tuner is on.</p>
+<table class="api-table"><thead><tr><th><code>DRIVE_STYLE</code></th><th>Sticks</th></tr></thead><tbody><tr><td><code>SplitArcade</code> (default)</td><td>Left stick forward/back, right stick turn</td></tr><tr><td><code>SingleArcade</code></td><td>Left stick does both</td></tr><tr><td><code>FlippedSplitArcade</code></td><td>Right stick forward/back, left stick turn</td></tr><tr><td><code>FlippedSingleArcade</code></td><td>Right stick does both</td></tr><tr><td><code>Tank</code></td><td>Left stick left side, right stick right side</td></tr></tbody></table>
+<h3 id="own-buttons">Adding your own button</h3>
+<p>Add a line to <code>Controls</code>, use it in <code>opcontrol()</code> in <code>src/main.cpp</code>, and add it to the list in <code>src/Reaper-Template/robot_controls.cpp</code> so the duplicate-button check covers it:</p>
+<pre data-copy><code><span class="tok-com">// robot_controls.hpp</span>
+Button WINGS = X;           <span class="tok-com">// press: wings out / in</span>
+
+<span class="tok-com">// main.cpp, inside the opcontrol() loop</span>
+<span class="tok-kw">if</span> (reaper::<span class="tok-fn">pressed</span>(controls.WINGS)) wings.<span class="tok-fn">toggle</span>();</code></pre>
 <h3 id="controller-screen">Controller screen</h3>
 <pre data-copy><code>X  12.0 Y -36.5      &lt;- position on the field in inches (center is 0, 0)
 H:90.0 deg           &lt;- heading, clockwise
@@ -215,10 +260,12 @@ L:420.0 mdeg         &lt;- lift position in motor degrees</code></pre>
 <p>When the program starts, a 3-second scythe animation plays: the swing, the strike, glass cracking, and the shards falling away to show the dashboard. It covers the IMU calibration happening at the same time, and never cuts it short.</p>
 <ul class="bullets"><li>To change the length, call <code>reaper_splash::min_duration_set(ms)</code> <strong>before</strong> <code>reaper_splash::start()</code> in <code>initialize()</code>. The minimum is 1620 ms.</li><li>To turn the splash off, remove <code>reaper_splash::start();</code> from <code>initialize()</code>.</li><li><strong>Keep the robot still until it's done.</strong> One rumble means the IMU is good, three long rumbles mean it failed.</li></ul>
 <h3 id="dashboard">Dashboard</h3>
-<table class="api-table"><thead><tr><th>Button</th><th>Page</th><th>What's on it</th></tr></thead><tbody><tr><td>⌂</td><td><strong>Home</strong></td><td>Team logo and the selected route</td></tr><tr><td><strong>A</strong></td><td><strong>Routes</strong></td><td>Pick a route: <strong>Main Match</strong> (up to 15) or <strong>Skills Match</strong> (up to 3), plus the <strong>RED / BLUE</strong> alliance button</td></tr><tr><td><strong>M</strong></td><td><strong>Motors</strong></td><td>Every configured motor's connection and temperature</td></tr><tr><td><strong>S</strong></td><td><strong>Sensors</strong></td><td>IMU stillness, shake, hits, tilt and lift sway (see <a class="ez-link" href="#vmp">VMP</a>)</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Button</th><th>Page</th><th>What's on it</th></tr></thead><tbody><tr><td>⌂</td><td><strong>Home</strong></td><td>Team logo and the selected route</td></tr><tr><td><strong>A</strong></td><td><strong>Routes</strong></td><td>Pick a route: <strong>Main Match</strong> (up to 15) or <strong>Skills Match</strong> (up to 3), plus the <strong>RED / BLUE</strong> alliance button</td></tr><tr><td><strong>M</strong></td><td><strong>Motors</strong></td><td>Every configured motor's connection, temperature (and hottest since boot), overheating and current limiting</td></tr><tr><td><strong>S</strong></td><td><strong>Sensors</strong></td><td>IMU stillness, shake, hits, tilt and lift sway (see <a class="ez-link" href="#vmp">VMP</a>)</td></tr></tbody></table>
 <ul class="bullets"><li>Tap a route to select it. While a route is running, or while a field controller has the robot enabled, selecting is locked. Pick your route while disabled.</li><li>The <strong>RED / BLUE</strong> button sets the alliance color the <a class="ez-link" href="#roller">roller</a> looks for.</li></ul>
 <h3 id="motors-page">Motors page status</h3>
-<table class="api-table"><thead><tr><th>Status</th><th>Color</th><th>Meaning</th></tr></thead><tbody><tr><td><code>OK</code></td><td>Green</td><td>Motor detected and reading normally</td></tr><tr><td><code>OFF</code></td><td>Red</td><td>Nothing plugged into that port</td></tr><tr><td><code>TYPE</code></td><td>Red</td><td>Something other than a motor is plugged in there</td></tr><tr><td><code>PORT</code></td><td>Red</td><td>The port number in <code>robot_hardware.hpp</code> isn't valid</td></tr><tr><td><code>USED</code></td><td>Red</td><td>Two devices are set to the same port</td></tr><tr><td><code>READ</code></td><td>Amber</td><td>Motor found, but the reading looks wrong</td></tr><tr><td><code>STALE</code></td><td></td><td>The readings stopped updating</td></tr><tr><td><code>WAIT</code></td><td></td><td>Not checked yet</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Status</th><th>Color</th><th>Meaning</th></tr></thead><tbody><tr><td><code>OK</code></td><td>Green</td><td>Motor detected and reading normally</td></tr><tr><td><code>HOT</code></td><td>Red</td><td>55 °C or more, or the motor says it is overheating. It is cutting its own power.</td></tr><tr><td><code>LIMIT</code></td><td>Amber</td><td>The motor hit its current limit in the last 3 s: stalled or pushing hard. It feels weak but is not hot.</td></tr><tr><td><code>OFF</code></td><td>Red</td><td>Nothing plugged into that port</td></tr><tr><td><code>TYPE</code></td><td>Red</td><td>Something other than a motor is plugged in there</td></tr><tr><td><code>PORT</code></td><td>Red</td><td>The port number in <code>robot_hardware.hpp</code> isn't valid</td></tr><tr><td><code>USED</code></td><td>Red</td><td>Two devices are set to the same port</td></tr><tr><td><code>READ</code></td><td>Amber</td><td>Motor found, but the reading looks wrong</td></tr><tr><td><code>STALE</code></td><td></td><td>The readings stopped updating</td></tr><tr><td><code>WAIT</code></td><td></td><td>Not checked yet</td></tr></tbody></table>
+<p>The bottom line of each card is <code>45 C (max 55)</code>: the temperature now, and the hottest it has been since the robot turned on. It turns amber from 45 °C and red from 55 °C.</p>
+<div class="callout"><b>Why the temperature looks stuck</b><p>V5 motors report temperature in 5 °C steps, and the sensor sits on the motor's circuit board, so it warms up slower than the coils inside. A motor can feel weak long before the number moves. Weak but not hot almost always means current limiting (pushing, stalled, or a drive with more than 8 motors sharing the brain's power): that shows as <code>LIMIT</code>. Check the <code>max</code> reading after a match.</p></div>
 <h3 id="team-theme">Making the dashboard yours</h3>
 <p>The splash stays the same for every team. Everything after it takes its team name, logo and colors from <strong>one folder, <code>src/team/</code></strong>. It ships filled in for 4588G Gambit as an example.</p>
 <pre data-copy><code><span class="tok-kw">inline</span> <span class="tok-kw">constexpr</span> <span class="tok-kw">const</span> <span class="tok-kw">char</span>* TEAM_NAME = <span class="tok-str">"1234A ROBOTS"</span>;   <span class="tok-com">// shown when there's no logo</span></code></pre>
@@ -233,114 +280,114 @@ L:420.0 mdeg         &lt;- lift position in motor degrees</code></pre>
 
       <section class="doc-section" id="autons" data-title="Writing autons">
         <h2>Writing autons</h2>
-<table class="api-table"><thead><tr><th>File</th><th>Contains</th></tr></thead><tbody><tr><td><code>src/routes/match_routes.cpp</code></td><td>15 match route slots and <code>register_routes()</code></td></tr><tr><td><code>src/routes/skills_routes.cpp</code></td><td>3 skills route slots</td></tr><tr><td><code>include/autons.hpp</code></td><td>Declarations for every route</td></tr><tr><td><code>src/autons.cpp</code></td><td><code>default_constants()</code>: PID, exit conditions, slew, odometry settings</td></tr></tbody></table>
-<h3 id="route-anatomy">Anatomy of a route</h3>
-<pre data-copy><code>ez::Auton <span class="tok-fn">match_02</span>() {
-  <span class="tok-kw">return</span> {<span class="tok-str">"Left Side"</span>, <span class="tok-str">"Grab the near goal, score, touch the bar."</span>, [] {
-    chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);
-    chassis.<span class="tok-fn">pid_wait</span>();
+<p class="lead">Routes live in <code>src/routes/</code>: <code>match_routes.cpp</code> (15 slots) and <code>skills_routes.cpp</code> (3 slots). Each slot is a function that returns a name, a description and the moves.</p>
+<h3 id="route-anatomy">A route</h3>
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_01</span>() {
+  <span class="tok-kw">return</span> {<span class="tok-str">"Right Side"</span>, <span class="tok-str">"Score, then grab the stack"</span>, [] {
+    <span class="tok-fn">start_at</span>(<span class="tok-num">36_in</span>, -<span class="tok-num">60_in</span>, <span class="tok-num">0_deg</span>);
+    <span class="tok-fn">drive</span>(<span class="tok-num">24_in</span>);
+    <span class="tok-fn">turn_to</span>(<span class="tok-num">90_deg</span>);
+    <span class="tok-fn">drive_to</span>(<span class="tok-num">48_in</span>, -<span class="tok-num">24_in</span>);
   }};
 }</code></pre>
-<ul class="bullets"><li><strong>Name</strong>: the title shown on the brain's Routes page. Keep it short.</li><li><strong>Description</strong>: one line explaining what the route does.</li><li><strong>Body</strong>: the code that runs. If you rename the function, update <code>include/autons.hpp</code> and <code>register_routes()</code> to match.</li></ul>
-<h3 id="registering">Registering routes</h3>
-<pre data-copy><code><span class="tok-kw">void</span> <span class="tok-fn">register_routes</span>() {
-  ez::as::auton_selector.<span class="tok-fn">autons_add</span>({ <span class="tok-fn">match_01</span>(), <span class="tok-fn">match_02</span>(), /* ... */ <span class="tok-fn">match_15</span>() });
-  ez::as::auton_selector.<span class="tok-fn">skills_add</span>({<span class="tok-fn">skills_01</span>(), <span class="tok-fn">skills_02</span>(), <span class="tok-fn">skills_03</span>()});
-}</code></pre>
-<p>Up to <strong>15</strong> match routes and <strong>3</strong> skills routes, in the order they appear on the brain. The selected route is saved to the SD card (<code>auto.txt</code>) if one is inserted, so it survives a power cycle.</p>
-<h3 id="before-route">What runs before your route</h3>
-<p>Every time <code>autonomous()</code> starts (on a field or with Down + B), Reaper resets PID targets, the IMU and the drive sensors, sets the position to the route's start pose (or <code>(0, 0)</code> facing <code>0°</code> if it has none, see <a class="ez-link" href="#start-check">Start position check</a>), sets the drive brake to HOLD, enables the lift and stops the roller. To set the position by hand instead, put this at the top of the route:</p>
-<pre data-copy><code>chassis.<span class="tok-fn">odom_xyt_set</span>(<span class="tok-num">-48_in</span>, <span class="tok-num">-60_in</span>, <span class="tok-num">90_deg</span>);</code></pre>
+<ul class="bullets"><li>The <strong>name</strong> and <strong>description</strong> show on the brain's Routes page.</li><li>The moves go between <code>[] {</code> and <code>}</code>. Every verb waits until its move is finished, so a route reads top to bottom.</li><li>Units are written on the number: <code>24_in</code>, <code>2_ft</code>, <code>1.5_tile</code>, <code>90_deg</code>, <code>250_ms</code>, <code>0.8_s</code>. Mixing them up (a distance where a heading goes) stops the build.</li><li>Give a route a start pose to use the <a class="ez-link" href="#start-check">start position check</a>: <code>return {"Match 01", "Left side", {-36, -60, 0}, [] { ... }};</code></li></ul>
+<h3 id="registering">Putting a route on the brain</h3>
+<p>All 15 match and 3 skills slots are already registered at the bottom of <code>match_routes.cpp</code> in <code>register_routes()</code>. Fill a slot in and it shows on the brain. To add or remove slots, edit the two lists there (and the declarations in <code>include/autons.hpp</code>).</p>
+<p>The brain boots on Match 01: pick the route on the Routes page before each match. Nothing is saved between boots.</p>
+<h3 id="before-route">Before your route runs</h3>
+<p><code>autonomous()</code> stops any move left over, applies the start check (or sets the position to 0, 0, 0), sets the drive to brake <strong>hold</strong> so the robot stops where each move ends, then runs the selected route. Test any route with <strong>Down + B</strong> (<a class="ez-link" href="#test-auton">testing autons</a>).</p>
+<p>Next: every move you can use is on <a class="ez-link" href="#motions">Motions</a>; lift, claw, roller and pistons are on <a class="ez-link" href="#auton-mechanisms">Mechanisms in a route</a>.</p>
       </section>
 
       <section class="doc-section" id="motions" data-title="Motions">
         <h2>Motions</h2>
-<p>These are EZ-Template functions. <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">Its docs</a> cover every one of them in detail.</p>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);           <span class="tok-com">// drive straight 24 in at speed 110</span>
-chassis.<span class="tok-fn">pid_wait</span>();                          <span class="tok-com">// wait until it's done</span>
-
-chassis.<span class="tok-fn">pid_turn_set</span>(<span class="tok-num">90_deg</span>, <span class="tok-num">90</span>);            <span class="tok-com">// turn to face 90° (absolute)</span>
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_swing_set</span>(ez::LEFT_SWING, <span class="tok-num">45_deg</span>, <span class="tok-num">90</span>);  <span class="tok-com">// swing on one side</span>
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_turn_set</span>({<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">90</span>);  <span class="tok-com">// turn to face a point</span>
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">36_in</span>, <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_wait_until</span>(<span class="tok-num">24_in</span>);               <span class="tok-com">// do something partway through</span>
-lift::<span class="tok-fn">move_to</span>(<span class="tok-str">"Score"</span>);
-chassis.<span class="tok-fn">pid_wait</span>();
-
-chassis.<span class="tok-fn">pid_odom_set</span>({{<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">110</span>});   <span class="tok-com">// drive to a point</span>
-chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
-<p>Use <code>pid_wait_quick_chain()</code> instead of <code>pid_wait()</code> to flow straight into the next motion without fully stopping.</p>
-<h3 id="swing-point">Swinging to a point</h3>
-<p>The heading is worked out once, when the swing starts, from the wheel the robot pivots on (<code>LEFT_SWING</code> pivots on the right wheel, <code>RIGHT_SWING</code> on the left), so the robot's <em>center</em> ends up lined up with the point. It needs the drive width (<code>chassis.drive_width_set(...)</code>). Use <code>ez::rev</code> to point the back at it.</p>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_swing_set</span>(ez::RIGHT_SWING, {<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, ez::fwd, <span class="tok-num">90</span>);  <span class="tok-com">// swing to face a point</span>
-chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
-<h3 id="robot-speed">Robot speed</h3>
-<pre data-copy><code>pose v = chassis.<span class="tok-fn">odom_velocity_get</span>();            <span class="tok-com">// field x/y in in/s, theta in deg/s</span>
-pose local = chassis.<span class="tok-fn">odom_velocity_local_get</span>();  <span class="tok-com">// y = forward speed, x = sideways</span>
-pose ahead = chassis.<span class="tok-fn">odom_pose_estimate</span>(<span class="tok-num">150</span>);    <span class="tok-com">// where it'll be in 150 ms at this speed</span></code></pre>
-<p>Speeds are smoothed over about 50 ms, and resetting the position never counts as moving.</p>
+<p class="lead">Every move is one line. Speeds are 0-127 and optional; a timeout is optional too: the move ends when it runs out even if it hasn't settled, which is how fast routes stay fast.</p>
+<h3 id="basic-moves">Driving and turning</h3>
+<pre data-copy><code><span class="tok-fn">start_at</span>(-<span class="tok-num">36_in</span>, -<span class="tok-num">60_in</span>, <span class="tok-num">0_deg</span>);    <span class="tok-com">// where the robot is placed (first line of the route)</span>
+<span class="tok-fn">drive</span>(<span class="tok-num">24_in</span>);                        <span class="tok-com">// forward 24 in, holding the current heading</span>
+<span class="tok-fn">drive</span>(-<span class="tok-num">12_in</span>, <span class="tok-num">70</span>);                   <span class="tok-com">// back 12 in at speed 70</span>
+<span class="tok-fn">drive</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>, <span class="tok-num">0.8_s</span>);            <span class="tok-com">// give up after 0.8 s</span>
+<span class="tok-fn">drive</span>(<span class="tok-num">36_in</span>, <span class="tok-num">18_in</span>, [] { <span class="tok-fn">claw_close</span>(); });   <span class="tok-com">// run something 18 in into the drive, keep driving</span>
+<span class="tok-fn">turn_to</span>(<span class="tok-num">90_deg</span>);                     <span class="tok-com">// face 90 (shortest way round)</span>
+<span class="tok-fn">turn_by</span>(-<span class="tok-num">45_deg</span>);                    <span class="tok-com">// 45 left of where the last move aimed</span>
+<span class="tok-fn">swing_left</span>(<span class="tok-num">45_deg</span>);                  <span class="tok-com">// left side drives, pivots on the right wheels, ends facing 45</span>
+<span class="tok-fn">swing_right</span>(<span class="tok-num">0_deg</span>);
+<span class="tok-fn">push</span>(<span class="tok-num">250_ms</span>);                        <span class="tok-com">// drive into something at raw power (line up on a wall)</span>
+<span class="tok-fn">pause</span>(<span class="tok-num">200_ms</span>);</code></pre>
+<p><code>turn_by</code> adds to the heading the last move <strong>aimed</strong> for, not where the robot ended up, so a turn that lands 1° short doesn't make every later turn 1° off.</p>
+<h3 id="field-moves">Field moves (odometry)</h3>
+<p>These use the robot's position on the field. Coordinates are inches from the field centre, headings are degrees clockwise from +Y. Set <code>start_at</code> first.</p>
+<pre data-copy><code><span class="tok-fn">drive_to</span>(<span class="tok-num">24_in</span>, <span class="tok-num">48_in</span>);              <span class="tok-com">// drive to that spot, turning on the way</span>
+<span class="tok-fn">drive_to</span>(<span class="tok-num">24_in</span>, <span class="tok-num">48_in</span>, <span class="tok-num">90_deg</span>);      <span class="tok-com">// ...and arrive facing 90 (curves in: boomerang)</span>
+<span class="tok-fn">back_to</span>(<span class="tok-num">0_in</span>, <span class="tok-num">24_in</span>);                <span class="tok-com">// same, driving backwards</span>
+<span class="tok-fn">face</span>(<span class="tok-num">24_in</span>, <span class="tok-num">48_in</span>);                  <span class="tok-com">// turn to look at that spot</span>
+<span class="tok-fn">face_back</span>(<span class="tok-num">24_in</span>, <span class="tok-num">48_in</span>);             <span class="tok-com">// turn the back of the robot to it</span>
+<span class="tok-fn">path</span>({{<span class="tok-num">0_in</span>, <span class="tok-num">24_in</span>}, {<span class="tok-num">24_in</span>, <span class="tok-num">48_in</span>}, {<span class="tok-num">48_in</span>, <span class="tok-num">48_in</span>}});   <span class="tok-com">// through each spot without stopping</span>
+<span class="tok-fn">path_back</span>({{<span class="tok-num">24_in</span>, <span class="tok-num">24_in</span>}, {<span class="tok-num">0_in</span>, <span class="tok-num">0_in</span>}});</code></pre>
+<p>How they behave is set in <code>default_constants()</code> with <code>chassis.odom_set(look_ahead, curve, end_radius)</code>:</p>
+<table class="api-table"><thead><tr><th>Value</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td>look_ahead</td><td>7.0 in</td><td>How far ahead <code>path</code> aims. Bigger is smoother but cuts corners more.</td></tr><tr><td>curve</td><td>0.6</td><td>How wide <code>drive_to</code> with a heading curves (0-1).</td></tr><tr><td>end_radius</td><td>6.0 in</td><td>How close to the spot it stops steering and drives straight in.</td></tr></tbody></table>
+<h3 id="blue-side">Blue side</h3>
+<p>Every verb flips for blue automatically when <code>alliance.hpp</code> says the field is mirrored, so one route works on both sides. See <a class="ez-link" href="#alliance">Alliance &amp; field flip</a>.</p>
+<h3 id="lower-level">Doing something while a move runs</h3>
+<p>Every verb is a <code>chassis.move_...()</code> call followed by <code>chassis.wait()</code>. Call them yourself to do work in between:</p>
+<pre data-copy><code>chassis.<span class="tok-fn">move_drive</span>(<span class="tok-num">36</span>, <span class="tok-num">110</span>);         <span class="tok-com">// start a 36 in drive (plain inches here)</span>
+chassis.<span class="tok-fn">wait_until</span>(<span class="tok-num">12</span>);              <span class="tok-com">// wait until 12 in done</span>
+<span class="tok-fn">lift_to</span>(<span class="tok-str">"High"</span>);
+chassis.<span class="tok-fn">wait</span>();                      <span class="tok-com">// wait for the rest of the drive</span>
+<span class="tok-kw">if</span> (chassis.<span class="tok-fn">last_end</span>() == reaper::Ended::Stall) { /* it got stuck */ }</code></pre>
+<table class="api-table"><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody><tr><td><code>chassis.move_drive(in, speed)</code>, <code>move_turn_to(deg, speed)</code>, <code>move_turn_by</code>, <code>move_swing(side, deg, speed)</code></td><td>Start a move and return straight away</td></tr><tr><td><code>move_drive_to(x, y, speed)</code>, <code>move_drive_to_pose(x, y, deg, speed)</code>, <code>move_turn_to_point</code>, <code>move_path(points, speed)</code></td><td>Field moves</td></tr><tr><td><code>chassis.wait()</code></td><td>Wait until the move ends. Returns why it ended.</td></tr><tr><td><code>chassis.wait_until(amount)</code></td><td>Wait until that many inches (or degrees) are done</td></tr><tr><td><code>chassis.moving()</code>, <code>chassis.cancel()</code></td><td>Is a move running; stop it now</td></tr><tr><td><code>chassis.last_end()</code></td><td><code>Small</code> or <code>Big</code> (settled), <code>Stall</code> (stuck), <code>Timeout</code>, <code>Cancelled</code></td></tr><tr><td><code>chassis.pose()</code></td><td>Where the robot is: <code>.x</code>, <code>.y</code>, <code>.theta</code></td></tr></tbody></table>
       </section>
 
       <section class="doc-section" id="auton-mechanisms" data-title="Mechanisms in a route">
         <h2>Mechanisms in a route</h2>
-<p>Move the lift and claw through the lift module, never with <code>LiftL.move()</code> or <code>claw.move()</code> directly, so the background controller stays in charge:</p>
-<pre data-copy><code>lift::<span class="tok-fn">move_to</span>(<span class="tok-str">"Score"</span>);             <span class="tok-com">// a preset you measured (see Lift)</span>
-chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">12_in</span>, <span class="tok-num">80</span>);
-chassis.<span class="tok-fn">pid_wait</span>();
-<span class="tok-kw">if</span> (!lift::<span class="tok-fn">wait_until_settled</span>(<span class="tok-num">3000</span>)) <span class="tok-kw">return</span>;  <span class="tok-com">// stop the route if the lift never arrived</span></code></pre>
-<p>For a timed lift + claw + piston combo, use a <a class="ez-link" href="#sequences">sequence</a>.</p>
+<p>Mechanism verbs start the mechanism and, where it makes sense, let the route keep driving.</p>
+<pre data-copy><code><span class="tok-fn">lift_to</span>(<span class="tok-str">"High"</span>);          <span class="tok-com">// start the lift moving to a preset (lift.hpp); doesn't wait</span>
+<span class="tok-fn">drive</span>(<span class="tok-num">12_in</span>);             <span class="tok-com">// drives while the lift moves</span>
+<span class="tok-fn">lift_wait</span>();              <span class="tok-com">// now wait for the lift to get there</span>
+
+<span class="tok-fn">claw_close</span>();             <span class="tok-com">// piston claw fires; motor claw runs for CLAW_MS (250 ms)</span>
+<span class="tok-fn">claw_open</span>();
+
+<span class="tok-fn">roller_for</span>(<span class="tok-num">400_ms</span>);       <span class="tok-com">// spin the roller for a time, no sensor needed</span>
+<span class="tok-fn">roller_for</span>(<span class="tok-num">300_ms</span>, -<span class="tok-num">127</span>); <span class="tok-com">// reverse</span>
+<span class="tok-fn">roller_spin</span>(<span class="tok-num">127</span>);         <span class="tok-com">// start it and keep going...</span>
+<span class="tok-fn">roller_stop</span>();            <span class="tok-com">// ...then stop it</span>
+<span class="tok-fn">roller_to_color</span>();        <span class="tok-com">// turn to the alliance colour (needs the optical sensor)</span>
+
+wings.<span class="tok-fn">set</span>(<span class="tok-kw">true</span>);          <span class="tok-com">// your own pistons</span></code></pre>
+<p>For several steps that must happen in order in the background (lift up, open the claw, wait, lift down), use a <a class="ez-link" href="#sequences">sequence</a>. Lift presets and moves by angle are on <a class="ez-link" href="#lift">Lift</a>.</p>
       </section>
 
       <section class="doc-section" id="example-auton" data-title="Example auton">
         <h2>Example auton</h2>
-<p>A full route that shows the pieces working together: a start pose, odometry moves (to a point, to a point with a heading, and a curved path), a swing, and the lift and claw running in the background while the robot drives. The numbers are examples: use your own field positions and measured lift heights.</p>
-<pre data-copy><code>ez::Auton <span class="tok-fn">match_01</span>() {
-  <span class="tok-kw">return</span> {<span class="tok-str">"Showcase"</span>, <span class="tok-str">"Odom path, swing, lift and claw"</span>, {-<span class="tok-num">36</span>, -<span class="tok-num">60</span>, <span class="tok-num">0</span>}, [] {
-    <span class="tok-kw">using</span> lift::StepType;
+<p>A full route using most of the verbs. The numbers are made up: plan yours on the real field.</p>
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_01</span>() {
+  <span class="tok-kw">return</span> {<span class="tok-str">"Right Side"</span>, <span class="tok-str">"Score preload, grab the stack, touch the bar"</span>, {<span class="tok-num">36</span>, -<span class="tok-num">60</span>, <span class="tok-num">0</span>}, [] {
+    <span class="tok-fn">start_at</span>(<span class="tok-num">36_in</span>, -<span class="tok-num">60_in</span>, <span class="tok-num">0_deg</span>);
 
-    <span class="tok-com">// 1. Grab the preload and lift it clear while the robot leaves the start.</span>
-    lift::<span class="tok-fn">start_sequence</span>({
-        {StepType::Claw, <span class="tok-num">127</span>, <span class="tok-num">300</span>, <span class="tok-num">500</span>},  <span class="tok-com">// close the claw: full power for 300 ms</span>
-        {StepType::Lift, <span class="tok-num">400</span>, <span class="tok-num">0</span>, <span class="tok-num">3000</span>},   <span class="tok-com">// carry height (motor degrees, measured)</span>
-    });
-    <span class="tok-com">// Pneumatic claw instead? robot.claw_piston-&gt;set(true);</span>
+    <span class="tok-com">// 1. Score the preload: drive up while the lift rises ("Score" is a preset you add in lift.hpp).</span>
+    <span class="tok-fn">lift_to</span>(<span class="tok-str">"Score"</span>);
+    <span class="tok-fn">drive</span>(<span class="tok-num">20_in</span>);
+    <span class="tok-fn">lift_wait</span>();
+    <span class="tok-fn">claw_open</span>();
+    <span class="tok-fn">drive</span>(-<span class="tok-num">8_in</span>);
 
-    <span class="tok-com">// 2. Odometry: drive to a point, then to a point AND a heading (boomerang).</span>
-    chassis.<span class="tok-fn">pid_odom_set</span>({{-<span class="tok-num">36_in</span>, -<span class="tok-num">36_in</span>}, ez::fwd, <span class="tok-num">110</span>});
-    chassis.<span class="tok-fn">pid_wait_quick_chain</span>();
-    chassis.<span class="tok-fn">pid_odom_set</span>({{-<span class="tok-num">48_in</span>, -<span class="tok-num">14_in</span>, <span class="tok-num">315_deg</span>}, ez::fwd, <span class="tok-num">100</span>});
-    lift::<span class="tok-fn">move_to</span>(<span class="tok-num">780.0</span>);  <span class="tok-com">// raise to scoring height on the way</span>
-    chassis.<span class="tok-fn">pid_wait</span>();
+    <span class="tok-com">// 2. Grab the stack, closing the claw on the way in.</span>
+    <span class="tok-fn">lift_to</span>(<span class="tok-str">"Start"</span>);
+    <span class="tok-fn">turn_to</span>(<span class="tok-num">90_deg</span>);
+    <span class="tok-fn">drive</span>(<span class="tok-num">30_in</span>, <span class="tok-num">24_in</span>, [] { <span class="tok-fn">claw_close</span>(); });
 
-    <span class="tok-com">// 3. Swing onto the goal, then make sure the lift is up.</span>
-    chassis.<span class="tok-fn">pid_swing_set</span>(ez::RIGHT_SWING, <span class="tok-num">270_deg</span>, <span class="tok-num">90</span>, <span class="tok-num">20</span>);
-    chassis.<span class="tok-fn">pid_wait</span>();
-    <span class="tok-kw">if</span> (!lift::<span class="tok-fn">wait_until_settled</span>(<span class="tok-num">2000</span>)) <span class="tok-kw">return</span>;
+    <span class="tok-com">// 3. Curve into the goal, facing it.</span>
+    <span class="tok-fn">drive_to</span>(<span class="tok-num">48_in</span>, -<span class="tok-num">24_in</span>, <span class="tok-num">0_deg</span>, <span class="tok-num">100</span>, <span class="tok-num">2_s</span>);
+    <span class="tok-fn">push</span>(<span class="tok-num">250_ms</span>);
+    <span class="tok-fn">claw_open</span>();
 
-    <span class="tok-com">// 4. Score: open the claw, then bring the lift down in the background.</span>
-    lift::<span class="tok-fn">start_sequence</span>({
-        {StepType::Claw, -<span class="tok-num">80</span>, <span class="tok-num">250</span>, <span class="tok-num">500</span>},  <span class="tok-com">// open</span>
-        {StepType::Lift, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">3000</span>},     <span class="tok-com">// back down</span>
-    });
-    <span class="tok-com">// Pneumatic claw instead? robot.claw_piston-&gt;set(false);</span>
-
-    <span class="tok-com">// 5. Back away along a curved path (pure pursuit) while the lift lowers.</span>
-    chassis.<span class="tok-fn">pid_odom_set</span>({{{-<span class="tok-num">36_in</span>, -<span class="tok-num">24_in</span>}, ez::rev, <span class="tok-num">110</span>},
-                          {{-<span class="tok-num">24_in</span>, -<span class="tok-num">48_in</span>}, ez::rev, <span class="tok-num">110</span>}},
-                         <span class="tok-kw">true</span>);
-    chassis.<span class="tok-fn">pid_wait</span>();
-    lift::<span class="tok-fn">wait_sequence</span>(<span class="tok-num">4000</span>);
+    <span class="tok-com">// 4. Through two spots to the bar, backwards.</span>
+    <span class="tok-fn">path_back</span>({{<span class="tok-num">24_in</span>, -<span class="tok-num">24_in</span>}, {<span class="tok-num">0_in</span>, -<span class="tok-num">12_in</span>}});
   }};
 }</code></pre>
 <h3 id="example-walkthrough">What each part does</h3>
-<ol class="steps"><li><strong>Start pose</strong><p><code>{-36, -60, 0}</code> tells Reaper where the route starts, so odometry begins there and the <a class="ez-link" href="#start-check">start position check</a> can guide placement.</p></li><li><strong>Grab and carry</strong><p>A <a class="ez-link" href="#sequences">sequence</a> closes the claw on the preload and lifts it to carry height. It runs in the background, so the robot is already driving.</p></li><li><strong>Odometry</strong><p><code>pid_odom_set</code> drives to a point, then to a point and a heading (boomerang). <code>pid_wait_quick_chain()</code> flows from one into the next without stopping. <code>lift::move_to()</code> raises the lift on the way.</p></li><li><strong>Swing</strong><p><code>pid_swing_set</code> pivots onto the goal. The last number keeps the other side turning slowly for a wider arc. <code>wait_until_settled</code> makes sure the lift is up before scoring.</p></li><li><strong>Score and leave</strong><p>A second sequence opens the claw and lowers the lift, while a pure pursuit path (a list of points, <code>true</code> to smooth it) backs the robot away. <code>wait_sequence</code> lets the lift finish before the route ends.</p></li></ol>
-<div class="callout"><b>Pneumatic claw</b><p>With a pneumatic claw, replace the claw steps with <code>robot.claw_piston-&gt;set(true)</code> to close and <code>set(false)</code> to open, as the comments show. Keep the lift steps in the sequence.</p></div>
+<table class="api-table"><thead><tr><th>Lines</th><th>What happens</th></tr></thead><tbody><tr><td><code>{36, -60, 0}</code> and <code>start_at</code></td><td>The start pose. The start check guides you onto it before the match, and odometry starts there.</td></tr><tr><td><code>lift_to</code> then <code>drive</code> then <code>lift_wait</code></td><td>The lift rises while the robot drives, so neither waits for the other.</td></tr><tr><td><code>drive(30_in, 24_in, ...)</code></td><td>Closes the claw 24 in into a 30 in drive, without stopping.</td></tr><tr><td><code>drive_to(..., 0_deg, 100, 2_s)</code></td><td>Curves in to arrive facing 0 at speed 100, giving up after 2 s if something is in the way.</td></tr><tr><td><code>push(250_ms)</code></td><td>Squares up against the goal with raw power.</td></tr><tr><td><code>path_back</code></td><td>Flows backwards through both spots without stopping.</td></tr></tbody></table>
       </section>
 
       <section class="doc-section" id="start-check" data-title="Start position check">
@@ -348,7 +395,7 @@ chassis.<span class="tok-fn">pid_wait</span>();
 <p>Before the match, the distance sensors measure where the robot sits and compare it with where the selected route expects to start. The brain and the controller say which way to move it until it's placed. It never moves the robot and never delays autonomous.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
 <h3 id="start-pose">Give a route a start pose</h3>
-<pre data-copy><code>ez::Auton <span class="tok-fn">match_01</span>() {
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_01</span>() {
   <span class="tok-kw">return</span> {<span class="tok-str">"Match 01"</span>, <span class="tok-str">"Left side"</span>, {<span class="tok-num">-36</span>, <span class="tok-num">-60</span>, <span class="tok-num">0</span>}, [] {   <span class="tok-com">// x, y, heading</span>
     <span class="tok-com">// ...</span>
   }};
@@ -371,57 +418,62 @@ chassis.<span class="tok-fn">pid_wait</span>();
 <p>How blue's half relates to red's changes each game. Set <code>FIELD_SYMMETRY</code> in the SETTINGS section of <code>include/Reaper-Template/alliance.hpp</code>:</p>
 <table class="api-table"><thead><tr><th>Value</th><th>Field</th><th>What flips</th></tr></thead><tbody><tr><td><code>ROTATE_180</code></td><td>Blue's half is red's turned around the field centre.</td><td>Nothing. A red route runs unchanged from blue's matching start.</td></tr><tr><td><code>MIRROR_X</code></td><td>Blue's half is red's mirrored left &harr; right.</td><td>X, headings and swing sides, through the helpers below.</td></tr><tr><td><code>MIRROR_Y</code></td><td>Blue's half is red's mirrored top &harr; bottom.</td><td>Y, headings and swing sides, through the helpers below.</td></tr></tbody></table>
 <p>On a mirrored field, wrap field numbers in the helpers. With <code>ROTATE_180</code> they return their input unchanged, so wrapping is harmless.</p>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_turn_set</span>(alliance::<span class="tok-fn">heading</span>(<span class="tok-num">90</span>), <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_swing_set</span>(alliance::<span class="tok-fn">swing</span>(ez::LEFT_SWING), alliance::<span class="tok-fn">heading</span>(<span class="tok-num">45</span>), <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_odom_set</span>({{alliance::<span class="tok-fn">x</span>(<span class="tok-num">24</span>), <span class="tok-num">36</span>}, ez::fwd, <span class="tok-num">110</span>});
+<p>Route verbs (<code>drive</code>, <code>turn_to</code>, <code>swing_left</code>, <code>drive_to</code>, <code>path</code> ...) already flip for you. For raw <code>chassis.move_...()</code> calls, flip the numbers yourself:</p>
+<pre data-copy><code>chassis.<span class="tok-fn">move_turn_to</span>(alliance::<span class="tok-fn">heading</span>(<span class="tok-num">90</span>), <span class="tok-num">110</span>);
+chassis.<span class="tok-fn">move_swing</span>(alliance::<span class="tok-fn">swing</span>(reaper::Swing::Left), alliance::<span class="tok-fn">heading</span>(<span class="tok-num">45</span>), <span class="tok-num">110</span>);
+chassis.<span class="tok-fn">move_drive_to</span>(alliance::<span class="tok-fn">x</span>(<span class="tok-num">24</span>), alliance::<span class="tok-fn">y</span>(<span class="tok-num">36</span>), <span class="tok-num">110</span>);
 
-<span class="tok-kw">if</span> (alliance::<span class="tok-fn">blue</span>()) { <span class="tok-com">/* ... */</span> }</code></pre>
+<span class="tok-kw">if</span> (alliance::<span class="tok-fn">blue</span>()) { /* ... */ }</code></pre>
 <p>Start poses and contact points are flipped automatically.</p>
       </section>
 
       <section class="doc-section" id="tuning" data-title="Tuning">
         <h2>Tuning</h2>
-<p><code>src/autons.cpp</code> holds the numbers that shape every motion:</p>
-<table class="api-table"><thead><tr><th>Call</th><th>Controls</th></tr></thead><tbody><tr><td><code>pid_drive_constants_set(p, i, d)</code></td><td>Driving straight</td></tr><tr><td><code>pid_heading_constants_set(p, i, d)</code></td><td>Staying straight while driving</td></tr><tr><td><code>pid_turn_constants_set(p, i, d, start_i)</code></td><td>Turning in place</td></tr><tr><td><code>pid_swing_constants_set(p, i, d)</code></td><td>Swing turns</td></tr><tr><td><code>pid_odom_angular_constants_set</code>, <code>pid_odom_boomerang_constants_set</code></td><td>Odometry motions</td></tr><tr><td><code>pid_*_exit_condition_set(...)</code></td><td>When a motion counts as done</td></tr><tr><td><code>pid_*_chain_constant_set(...)</code></td><td>How close counts as done for <code>pid_wait_quick_chain()</code></td></tr><tr><td><code>slew_*_constants_set(distance, min_speed)</code></td><td>Gentle starts</td></tr></tbody></table>
-<div class="callout warn"><b>The constants ship at 0</b><p>With every PID constant at <code>0</code>, autonomous motions won't move the robot. Tune them before you write routes, by hand (below) or with the <a class="ez-link" href="#autotune">auto-tuner</a>. Set <a class="ez-link" href="#feedforward">feedforward</a> first if you use it.</p></div>
+<p><code>default_constants()</code> in <code>src/autons.cpp</code> holds every number that shapes a move:</p>
+<pre data-copy><code>chassis.<span class="tok-fn">gains_set</span>(reaper::Move::Drive, {kP, kI, kD, start_i});    <span class="tok-com">// driving straight</span>
+chassis.<span class="tok-fn">gains_set</span>(reaper::Move::Heading, {kP, kI, kD, start_i});  <span class="tok-com">// staying straight while driving</span>
+chassis.<span class="tok-fn">gains_set</span>(reaper::Move::Turn, {kP, kI, kD, start_i});     <span class="tok-com">// turning in place</span>
+chassis.<span class="tok-fn">gains_set</span>(reaper::Move::Swing, {kP, kI, kD, start_i});    <span class="tok-com">// swing turns</span>
+chassis.<span class="tok-fn">exit_set</span>(reaper::Move::Drive, {<span class="tok-num">1.0</span>, <span class="tok-num">90</span>, <span class="tok-num">3.0</span>, <span class="tok-num">250</span>, <span class="tok-num">300</span>, <span class="tok-num">3000</span>});   <span class="tok-com">// when a move is done</span>
+chassis.<span class="tok-fn">slew_set</span>(<span class="tok-num">8.0</span>);                  <span class="tok-com">// gentle starts</span>
+chassis.<span class="tok-fn">odom_set</span>(<span class="tok-num">7.0</span>, <span class="tok-num">0.6</span>, <span class="tok-num">6.0</span>);        <span class="tok-com">// drive_to / path behaviour</span></code></pre>
+<p>Field moves (<code>drive_to</code>, <code>path</code>) use the Drive gains for distance and the Heading gains for steering, so there's nothing extra to tune for them.</p>
+<div class="callout"><b>The gains ship at 0</b><p>With every gain at 0, autonomous moves won't move the robot. Tune them before you write routes, by hand (below) or with the <a class="ez-link" href="#autotune">auto-tuner</a>. Set <a class="ez-link" href="#feedforward">feedforward</a> first if you use it.</p></div>
 <h3 id="pid-tuning">How to tune PID</h3>
-<p>PID decides how hard to drive the motors from how far the robot still has to go. Each constant does one job:</p>
-<table class="api-table"><thead><tr><th>Constant</th><th>What it does</th><th>Too low</th><th>Too high</th></tr></thead><tbody><tr><td><strong>P</strong> (proportional)</td><td>Pushes harder the farther from the target</td><td>Slow, stops short</td><td>Overshoots and wobbles back and forth</td></tr><tr><td><strong>D</strong> (derivative)</td><td>Brakes as the robot closes in fast</td><td>Overshoots</td><td>Sluggish, or buzzes/jitters at the end</td></tr><tr><td><strong>I</strong> (integral)</td><td>Builds up over time to finish the last bit</td><td>Stops a little short every time</td><td>Overshoots slowly, then oscillates</td></tr></tbody></table>
-<p>Tune one motion type at a time, in this order: <strong>drive, heading, turn, swing</strong>, then the odometry ones if you use them. Use a charged battery and the real field tiles.</p>
-<ol class="steps"><li><strong>Make a test route</strong><p>Add a route in <code>src/routes/match_routes.cpp</code> that does one motion and comes back, register it like the others, select it on the brain, and run it with <strong>Down + B</strong> (no field controller connected).</p></li><li><strong>Start with P only</strong><p>Set I and D to <code>0</code> and P to something small: <code>pid_drive_constants_set(5, 0, 0)</code> for driving, <code>pid_turn_constants_set(2, 0, 0)</code> for turning.</p></li><li><strong>Raise P until it overshoots</strong><p>Upload, run, watch. Keep raising P (by about 20% each time) until the robot reaches the target quickly and starts to go past it and wobble back. That's a bit too much P, which is what you want before the next step.</p></li><li><strong>Add D until the wobble stops</strong><p>Raise D in small steps until the robot comes in and stops without bouncing. For turns, D usually ends up around the same size as P or bigger. Once it's calm, you can often raise P a little more and add a bit more D.</p></li><li><strong>Add I only if it stops short</strong><p>If the robot is consistently a little short (say 1-2&deg; on turns), add a small I and set <code>start_i</code> so I only works near the target: <code>pid_turn_constants_set(3, 0.05, 20, 15)</code> only integrates within 15&deg;. Most drive tunes don't need I at all.</p></li><li><strong>Test other sizes</strong><p>A tune that's perfect for 24 in can overshoot at 48 in. Check short, medium and long moves (6, 24, 48 in; 15&deg;, 90&deg;, 180&deg;) and settle on values that are good for all of them.</p></li></ol>
-<pre data-copy><code>ez::Auton <span class="tok-fn">tune_drive</span>() {
-  <span class="tok-kw">return</span> {<span class="tok-str">"Tune drive"</span>, <span class="tok-str">"24 in forward, then back"</span>, [] {
-    chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);
-    chassis.<span class="tok-fn">pid_wait</span>();
-    pros::<span class="tok-fn">delay</span>(<span class="tok-num">1000</span>);                       <span class="tok-com">// pause so you can see where it stopped</span>
-    chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">-24_in</span>, <span class="tok-num">110</span>);
-    chassis.<span class="tok-fn">pid_wait</span>();
+<p>PID decides how hard to drive the motors from how far the robot still has to go. Reaper uses one PID for everything. Each gain does one job:</p>
+<table class="api-table"><thead><tr><th>Gain</th><th>What it does</th><th>Too low</th><th>Too high</th></tr></thead><tbody><tr><td>kP (proportional)</td><td>Pushes harder the farther from the target</td><td>Slow, stops short</td><td>Overshoots and wobbles back and forth</td></tr><tr><td>kD (derivative)</td><td>Brakes as the robot closes in fast</td><td>Overshoots</td><td>Sluggish, or buzzes/jitters at the end</td></tr><tr><td>kI (integral)</td><td>Builds up over time to finish the last bit</td><td>Stops a little short every time</td><td>Overshoots slowly, then oscillates</td></tr></tbody></table>
+<p>Tune one move type at a time, in this order: turn, heading, drive, swing. Use a charged battery and real field tiles.</p>
+<ol class="steps"><li><strong>Make a test route</strong><p>Fill a slot in <code>src/routes/match_routes.cpp</code> with one move and back, select it on the brain, and run it with Down + B (no field controller connected).</p></li><li><strong>Start with kP only</strong><p>Set kI and kD to 0 and kP small: <code>{5, 0, 0, 0}</code> for Drive, <code>{2, 0, 0, 0}</code> for Turn.</p></li><li><strong>Raise kP until it overshoots</strong><p>Keep raising kP (about 20% each time) until the robot gets there quickly and starts to go past and wobble back. That's a bit too much kP, which is what you want before the next step.</p></li><li><strong>Add kD until the wobble stops</strong><p>Raise kD in small steps until the robot comes in and stops without bouncing. For turns kD often ends up the same size as kP or bigger. Once it's calm you can often raise kP a little more.</p></li><li><strong>Add kI only if it stops short</strong><p>If it's always a little short (1-2° on turns), add a small kI and set start_i so it only works near the target: <code>{3, 0.05, 20, 15}</code> only builds up within 15°. Most drive tunes don't need kI.</p></li><li><strong>Test other sizes</strong><p>A tune that's perfect for 24 in can overshoot at 48 in. Check short, medium and long moves (6, 24, 48 in; 15°, 90°, 180°) and settle on values good for all of them.</p></li></ol>
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_15</span>() {
+  <span class="tok-kw">return</span> {<span class="tok-str">"Tune drive"</span>, <span class="tok-str">"24 in out and back"</span>, [] {
+    <span class="tok-fn">drive</span>(<span class="tok-num">24_in</span>);
+    <span class="tok-fn">pause</span>(<span class="tok-num">500_ms</span>);
+    <span class="tok-fn">drive</span>(-<span class="tok-num">24_in</span>);
   }};
 }</code></pre>
-<p>For a turn test, swap the moves for:</p>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_turn_set</span>(<span class="tok-num">90_deg</span>, <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_wait</span>();
-pros::<span class="tok-fn">delay</span>(<span class="tok-num">1000</span>);
-chassis.<span class="tok-fn">pid_turn_set</span>(<span class="tok-num">0_deg</span>, <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
+<p>For a turn test, swap the moves for <code>turn_to(90_deg); pause(500_ms); turn_to(0_deg);</code>.</p>
 <h3 id="pid-heading">Heading and swing</h3>
-<ul class="bullets"><li><strong>Heading</strong> keeps the robot straight while it drives. Drive 48 in: if it curves off to one side, raise the heading P; if it snakes left and right, lower P or add a little D.</li><li><strong>Swing</strong> turns on one side of the drive. Tune it exactly like a turn, with a swing test route (<code>pid_swing_set(ez::LEFT_SWING, 90_deg, 110)</code>).</li></ul>
-<h3 id="pid-exit">After tuning: exit conditions</h3>
-<p>Exit conditions decide when a motion counts as done. The defaults are safe but slow. Once the robot stops cleanly, shorten the times in <code>pid_*_exit_condition_set(...)</code> a little at a time so <code>pid_wait()</code> ends sooner. If motions start ending before the robot stops, go back up.</p>
-<h3 id="stuck-detection">Stuck detection</h3>
-<p>Reaper reworks EZ-Template's exit conditions to detect a robot that's stuck, for example pushed against a wall or blocked by another robot. A <code>pid_wait()</code> no longer ends just because the robot is moving slowly. It ends when the robot stops making progress for long enough. The shortest window it checks is 350 ms, so shrinking <code>velocity_exit_time</code> won't make it trigger on a slow but moving robot.</p>
+<p><strong>Heading</strong> keeps the robot straight while it drives. Drive 48 in: if it curves off to one side, raise the Heading kP; if it snakes left and right, lower kP or add a little kD.</p>
+<p><strong>Swing</strong> turns on one side of the drive. Tune it like a turn with <code>swing_left(90_deg)</code>.</p>
+<h3 id="pid-exit">When a move is done: exit conditions</h3>
+<p>Each move type has six numbers, <code>{small error, small ms, big error, big ms, stall ms, timeout ms}</code> (inches for drives, degrees for turns and swings):</p>
+<table class="api-table"><thead><tr><th>Exit</th><th>Ends the move when</th><th>Default (drive / turn)</th></tr></thead><tbody><tr><td>Small</td><td>Within the small error for small ms: a clean finish</td><td>1 in for 90 ms / 3° for 90 ms</td></tr><tr><td>Big</td><td>Within the big error for big ms: close enough, stopped improving</td><td>3 in for 250 ms / 7° for 250 ms</td></tr><tr><td>Stall</td><td>Not moving for stall ms while still far off: stuck or pushed</td><td>300 ms</td></tr><tr><td>Timeout</td><td>Running for this long, whatever happens. A verb's own timeout (<code>drive(24_in, 110, 0.8_s)</code>) wins.</td><td>3000 ms / 2000 ms</td></tr></tbody></table>
+<p>Once the robot stops cleanly, shorten the times a little at a time so moves end sooner. If moves start ending before the robot has stopped, go back up.</p>
+<h3 id="stuck-detection">Stuck detection and slew</h3>
+<p>The stall exit is what stops a route wasting seconds pushing against a robot or a wall: after a short grace period, if the error stops changing for stall ms the move ends with <code>chassis.last_end() == reaper::Ended::Stall</code>, so your route can react.</p>
+<p><code>chassis.slew_set(8.0)</code> ramps drives up by 8 power every 10 ms, so the robot doesn't wheelie or spin its wheels at the start. <code>0</code> turns it off.</p>
       </section>
 
       <section class="doc-section" id="autotune" data-title="Auto-tuner">
         <h2>Auto-tuner</h2>
 <p>Finds kP and kD for you. Put one call in an empty route, select it and run it with <a class="ez-link" href="#test-auton">Down + B</a>. The robot drives (or turns) back and forth, adjusting the constants between runs.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
-<pre data-copy><code>ez::Auton <span class="tok-fn">match_15</span>() {
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_15</span>() {
   <span class="tok-kw">return</span> {<span class="tok-str">"Tune turn"</span>, <span class="tok-str">"Auto-tune turn PID"</span>, [] { autotune::<span class="tok-fn">turn</span>(); }};
 }</code></pre>
 <ol class="steps"><li><strong>Find the edge</strong><p>Raises kP until the robot overshoots, then narrows in on the highest kP that doesn't.</p></li><li><strong>Add damping</strong><p>Raises kP 30% past that on purpose, then finds the smallest kD that stops the overshoot.</p></li><li><strong>Push it</strong><p>Keeps raising kP (adding kD when it wobbles) while each run's score improves. Score = 3 &times; final error + 2 &times; overshoot + 0.001 &times; ms to finish. Lower is better.</p></li></ol>
 <p>The brain graphs each run against its target and the controller shows kP and kD. The values are applied live, and the terminal's last line is ready to paste into <code>default_constants()</code> in <code>src/autons.cpp</code>. Nothing is saved to the SD card: restart and your constants are back.</p>
-<table class="api-table"><thead><tr><th>Call</th><th>Tunes</th><th>Defaults</th></tr></thead><tbody><tr><td><code>autotune::drive()</code></td><td>Driving straight</td><td>24 in runs, 0.5 in overshoot allowed, kP up to 60</td></tr><tr><td><code>autotune::heading()</code></td><td>Staying straight (watches how hard the two sides fight). Tune drive first.</td><td>48 in runs, kP up to 40</td></tr><tr><td><code>autotune::turn()</code></td><td>Turning in place</td><td>90° turns, 2° overshoot allowed, kP up to 20</td></tr><tr><td><code>autotune::swing(ez::LEFT_SWING)</code></td><td>Swing turns</td><td>90° swings, 2° overshoot allowed, kP up to 30</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Call</th><th>Tunes</th><th>Defaults</th></tr></thead><tbody><tr><td><code>autotune::drive()</code></td><td>Driving straight</td><td>24 in runs, 0.5 in overshoot allowed, kP up to 60</td></tr><tr><td><code>autotune::heading()</code></td><td>Staying straight (watches how hard the two sides fight). Tune drive first.</td><td>48 in runs, kP up to 40</td></tr><tr><td><code>autotune::turn()</code></td><td>Turning in place</td><td>90° turns, 2° overshoot allowed, kP up to 20</td></tr><tr><td><code>autotune::swing(reaper::Swing::Left)</code></td><td>Swing turns</td><td>90° swings, 2° overshoot allowed, kP up to 30</td></tr></tbody></table>
 <p>Each takes optional <code>autotune::Options</code>: <code>distance</code>, <code>overshoot</code>, <code>speed</code> (110; tune at the speed your routes use), <code>max_runs</code>, <code>kp_max</code>, <code>good_enough</code>.</p>
 <ul class="bullets"><li>Tune in this order: drive, heading, turn, swing. Use a charged battery and real field tiles.</li><li>It refuses to run with a field controller or competition switch connected.</li><li>Cancelling with Down + B puts the old constants back.</li></ul>
       </section>
@@ -431,21 +483,21 @@ chassis.<span class="tok-fn">pid_wait</span>();</code></pre>
 <p>Every drive needs a little power before it starts moving at all (kS). Feedforward adds that power to autonomous PID motions, so short moves and the end of a motion don't stall. It never goes above the motion's speed and never changes driver control. Off by default.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
 <h3 id="ff-measure">Measure it</h3>
-<pre data-copy><code>ez::Auton <span class="tok-fn">match_14</span>() {
+<pre data-copy><code>reaper::Route <span class="tok-fn">match_14</span>() {
   <span class="tok-kw">return</span> {<span class="tok-str">"Measure FF"</span>, <span class="tok-str">"Feedforward measurement"</span>, [] { feedforward::<span class="tok-fn">measure</span>(); }};
 }</code></pre>
 <p>Run it with <a class="ez-link" href="#test-auton">Down + B</a> with about 4 ft of clear floor in front of the robot. It creeps the power up until the robot drives forward and back (kS drive), turns both ways (kS turn), then drives at three powers to measure speed (kV). It finishes near where it started and prints the line to paste into <code>default_constants()</code>:</p>
-<pre data-copy><code>chassis.<span class="tok-fn">drive_feedforward_set</span>(<span class="tok-num">9.5</span>, <span class="tok-num">14.0</span>);   <span class="tok-com">// kS drive, kS turn/swing. 0, 0 = off</span></code></pre>
+<pre data-copy><code>chassis.<span class="tok-fn">feedforward_set</span>(<span class="tok-num">9.5</span>, <span class="tok-num">14.0</span>);   <span class="tok-com">// kS drive, kS turn/swing. 0, 0 = off</span></code></pre>
 <p>Set feedforward <strong>before</strong> running the <a class="ez-link" href="#autotune">auto-tuner</a>: the tuner tunes whatever the drive does with feedforward included. It refuses to run with a field controller connected. <code>feedforward::Options::max_power</code> (70) lowers the kV runs if you have less room.</p>
 <h3 id="ff-battery">Battery compensation</h3>
-<pre data-copy><code>chassis.<span class="tok-fn">drive_battery_compensation_set</span>(<span class="tok-kw">true</span>);</code></pre>
+<pre data-copy><code>chassis.<span class="tok-fn">battery_compensation_set</span>(<span class="tok-kw">true</span>);</code></pre>
 <p>Raises autonomous output only when the battery is below 12 V (up to 1.25&times;), so a fresh battery drives exactly as before. Run <code>feedforward::measure()</code> on a full and a tired battery: if kV rises more than about 5% on the tired one, the robot slows as the battery drains and compensation helps. If not, leave it off.</p>
       </section>
 
       <section class="doc-section" id="lift" data-title="Lift">
         <h2>Lift</h2>
 <p>The lift module runs the lift and claw from one background task, every 10 ms. Your code only sends it commands ("go to 400", "hold here", "jog up"), so two pieces of code can't fight over it. Positions are in <strong>motor degrees</strong>, measured from where the lift was when the program started.</p>
-<table class="api-table"><thead><tr><th>File</th><th>What to set</th></tr></thead><tbody><tr><td><code>include/robot_hardware.hpp</code></td><td><code>LIFT_LEFT_PORT</code>, <code>LIFT_RIGHT_PORT</code>, <code>CLAW_PORT</code>, optional <code>LIFT_ROTATION_PORT</code></td></tr><tr><td><code>include/Reaper-Template/lift.hpp</code></td><td>SETTINGS section at the top: travel limit, presets, PID, gravity compensation</td></tr><tr><td><code>struct Config</code>, same file</td><td>Every setting and its default, just above <code>config()</code>. Read it, don't edit it.</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>File</th><th>What to set</th></tr></thead><tbody><tr><td><code>include/robot_hardware.hpp</code></td><td><code>LIFT_LEFT</code>, <code>LIFT_RIGHT</code>, <code>CLAW_MOTOR</code>, optional <code>LIFT_ROTATION</code></td></tr><tr><td><code>include/Reaper-Template/lift.hpp</code></td><td>SETTINGS section at the top: travel limit, presets, PID, gravity compensation</td></tr><tr><td><code>struct Config</code>, same file</td><td>Every setting and its default, just above <code>config()</code>. Read it, don't edit it.</td></tr></tbody></table>
 <h3 id="lift-calibrate">Calibrating (do this first)</h3>
 <p>The lift ships <strong>without</strong> an upper limit, because the right height depends on your robot. Until you set one, it refuses automatic moves above 0.</p>
 <ol class="steps"><li><strong>Start low</strong><p>The lift's position at power-on becomes zero. Always power on with the lift at its lowest point.</p></li><li><strong>Set your ports</strong><p>The two motors face each other, so one is normally negative.</p></li><li><strong>Measure the travel</strong><p>The SETTINGS section of <code>lift.hpp</code> ships with <code>c.allow_unbounded_jog = true</code>. With the robot on a stand, hold <strong>R2</strong> to raise the lift to its safe top and read the controller's <code>L:</code> line. Until <code>max_height</code> is set, R2/L2 move slowly.</p></li><li><strong>Set the limit</strong><p>Put your measured number in <code>max_height</code> and turn calibration mode off (below).</p></li><li><strong>Check the direction</strong><p>R2 must raise the lift and make <code>L:</code> count up. If not, flip the signs of both lift ports.</p></li></ol>
@@ -485,7 +537,7 @@ c.kg = <span class="tok-num">12</span>;                            <span class="
 <table class="api-table"><thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead><tbody><tr><td><code>kp</code>, <code>ki</code>, <code>kd</code></td><td>0.30, 0, 0.02</td><td>PID gains</td></tr><tr><td><code>max_height</code></td><td>0</td><td>Upper travel limit. <strong>You must set this.</strong></td></tr><tr><td><code>max_up_power</code>, <code>max_down_power</code></td><td>100, 80</td><td>Power caps</td></tr><tr><td><code>return_power</code></td><td>60</td><td>Down power cap when going to 0</td></tr><tr><td><code>tolerance</code></td><td>5</td><td>How close counts as arrived, in degrees</td></tr><tr><td><code>settle_ms</code></td><td>150</td><td>How long it must stay there</td></tr><tr><td><code>move_timeout_ms</code></td><td>4000</td><td>A move gives up after this long</td></tr><tr><td><code>slew_per_second</code></td><td>400</td><td>How fast power can change</td></tr><tr><td><code>encoder_disagreement</code></td><td>90</td><td>Max difference between the two motors before a fault. <code>0</code> turns it off.</td></tr></tbody></table>
 <p>Every setting is checked at startup. One bad value stops the lift from starting and shows <code>L: settings</code>.</p>
 <h3 id="lift-rotation">Optional rotation sensor</h3>
-<p>Set <code>LIFT_ROTATION_PORT</code> to an unused port and <code>LIFT_MOTOR_DEGREES_PER_SENSOR_DEGREE</code> to match your gearing. Keep all heights in motor degrees. If the sensor stops answering, the lift faults instead of guessing.</p>
+<p>Set <code>LIFT_ROTATION</code> to an unused port and <code>LIFT_SENSOR_RATIO</code> to match your gearing. Keep all heights in motor degrees. If the sensor stops answering, the lift faults instead of guessing.</p>
 <h3 id="lift-faults">Faults</h3>
 <p>The lift stops itself (<code>L: FAULT</code>, motors braked) when a lift motor or sensor stops answering, the two motors disagree by more than <code>encoder_disagreement</code> for 150 ms (a slipped gear, say), or the settings are invalid. Fix the cause, then disable and re-enable the robot.</p>
       </section>
@@ -493,49 +545,26 @@ c.kg = <span class="tok-num">12</span>;                            <span class="
       <section class="doc-section" id="pistons" data-title="Claw &amp; pistons">
         <h2>Claw &amp; pistons</h2>
 <h3 id="claw">Claw</h3>
-<p>The claw can be a motor (<code>CLAW_PORT</code>), a piston (<code>CLAW_PISTON_PORT</code>) or both, set in <code>robot_hardware.hpp</code>. Driver control is already wired up in <code>opcontrol()</code> through <code>auto_clamp::driver_update()</code>, with or without an <a class="ez-link" href="#auto-clamp">auto clamp</a> sensor. You only set ports and buttons.</p>
-<h3 id="pneumatic-claw">Pneumatic claw setup</h3>
-<ol class="steps"><li><strong>Port</strong><p>In <code>robot_hardware.hpp</code>, set <code>CLAW_PISTON_PORT</code> to its 3-wire port. Set <code>CLAW_PISTON_EXPANDER</code> to the expander's smart port if it's on one, and <code>CLAW_PISTON_EXTENDED_CLOSES = false</code> if extending the piston opens the claw.</p></li><li><strong>Buttons</strong><p>In <code>robot_controls.hpp</code>, either keep two buttons (<code>CLAW_FORWARD</code> on R1 closes, <code>CLAW_REVERSE</code> on L1 opens), or give <code>CLAW_TOGGLE</code> a button so one press opens or closes it. You can use both.</p></li><li><strong>Autons</strong><p>Call <code>robot.claw_piston-&gt;set(true)</code> to close and <code>set(false)</code> to open. <code>true</code> always means closed, whichever way the piston is plumbed.</p></li></ol>
-<pre data-copy><code><span class="tok-com">// robot_hardware.hpp</span>
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-kw">int</span> CLAW_PISTON_PORT = <span class="tok-str">'A'</span>;
-
-<span class="tok-com">// robot_controls.hpp</span>
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button CLAW_TOGGLE = btn::Y;   <span class="tok-com">// press: open / close</span></code></pre>
-<p>For shorter route code, wrap it in your own function. Declare it in <code>include/autons.hpp</code>, define it in <code>src/autons.cpp</code>, and call it from any route:</p>
-<pre data-copy><code><span class="tok-com">// include/autons.hpp</span>
-<span class="tok-kw">void</span> <span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">bool</span> closed);
-
-<span class="tok-com">// src/autons.cpp</span>
-<span class="tok-kw">void</span> <span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">bool</span> closed) { robot.claw_piston-&gt;<span class="tok-fn">set</span>(closed); }
-
-<span class="tok-com">// in a route</span>
-<span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">true</span>);    <span class="tok-com">// close</span>
-<span class="tok-fn">Claw_toggle</span>(<span class="tok-kw">false</span>);   <span class="tok-com">// open</span></code></pre>
+<p>The claw can be a motor (<code>CLAW_MOTOR</code>), a piston (<code>CLAW_PISTON</code>) or both, set in <code>robot_hardware.hpp</code>. Driver control is already wired up, with or without an <a class="ez-link" href="#auto-clamp">auto clamp</a> sensor. You only set ports and buttons. In routes, use <code>claw_close()</code> and <code>claw_open()</code>.</p>
+<h3 id="pneumatic-claw">Piston claw</h3>
+<ol class="steps"><li><strong>Port</strong><p>In <code>robot_hardware.hpp</code>, set <code>CLAW_PISTON</code> to its 3-wire port (<code>'A'</code>-<code>'H'</code>). Set <code>CLAW_PISTON_EXPANDER</code> to the expander's smart port if it's on one, and <code>CLAW_EXTEND_CLOSES = false</code> if pushing the piston out opens the claw.</p></li><li><strong>Buttons</strong><p>In <code>robot_controls.hpp</code>, give <code>CLAW</code> a button so one press opens or closes it, or use <code>CLAW_FORWARD</code> (R1, closes) and <code>CLAW_REVERSE</code> (L1, opens). You can use both.</p></li><li><strong>Routes</strong><p><code>claw_close()</code> and <code>claw_open()</code>. "Close" always means closed, whichever way the piston is plumbed. <code>robot.claw_piston-&gt;set(true)</code> does the same.</p></li></ol>
 <h3 id="motor-claw">Motor claw</h3>
-<p>A motor claw belongs to the lift task. In driver control R1 / L1 drive it; in autons use a <a class="ez-link" href="#sequences">sequence</a>. Don't call <code>claw.move()</code> yourself.</p>
-<h3 id="piston">Pistons</h3>
-<pre data-copy><code>ez::Piston <span class="tok-fn">clamp</span>(<span class="tok-str">'A'</span>);                 <span class="tok-com">// brain 3-wire port A</span>
-ez::Piston <span class="tok-fn">wing</span>(<span class="tok-str">'B'</span>, <span class="tok-num">5</span>);               <span class="tok-com">// port B on a 3-wire expander in smart port 5</span>
-ez::Piston <span class="tok-fn">hang</span>(<span class="tok-str">'C'</span>, <span class="tok-kw">true</span>);            <span class="tok-com">// starts with the pin high</span>
+<p>Hold <code>CLAW_FORWARD</code> / <code>CLAW_REVERSE</code> at <code>CLAW_POWER</code> in driver control; <code>claw_close()</code> / <code>claw_open()</code> run it for <code>CLAW_MS</code> (250 ms, in <code>route_verbs.hpp</code>) in routes. With a lift, the lift task owns the claw motor (so a sequence and the driver can't fight over it); without one, the claw is driven directly. Don't call <code>claw.move()</code> yourself.</p>
+<h3 id="piston">Your other pistons</h3>
+<p>Wings, hang and so on. Declare them as globals (in a route file or <code>main.cpp</code>) so they live for the whole program:</p>
+<pre data-copy><code>reaper::Piston <span class="tok-fn">wings</span>(<span class="tok-str">'C'</span>);              <span class="tok-com">// brain port C</span>
+reaper::Piston <span class="tok-fn">hang</span>(<span class="tok-str">'A'</span>, <span class="tok-num">5</span>);            <span class="tok-com">// port A on a 3-wire expander in smart port 5</span>
+reaper::Piston <span class="tok-fn">latch</span>(<span class="tok-str">'D'</span>, <span class="tok-num">0</span>, <span class="tok-kw">true</span>);     <span class="tok-com">// reversed: set(true) pulls the piston in</span>
 
-clamp.<span class="tok-fn">set</span>(<span class="tok-kw">true</span>);                       <span class="tok-com">// extend (relative to its start state)</span>
-clamp.<span class="tok-fn">get</span>();                           <span class="tok-com">// last commanded state</span></code></pre>
-<p>These are for your other pistons (wings, hang, and so on): the claw piston is built in (above). To drive one from the controller, give it a button in <code>robot_controls.hpp</code> and add it to <code>DRIVER_ACTIONS</code> (and <code>DRIVER_ACTION_NAMES</code> in <code>robot_controls.cpp</code>) so the duplicate check covers it:</p>
-<pre data-copy><code><span class="tok-com">// robot_controls.hpp</span>
-<span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> Button CLAMP_TOGGLE = btn::Y;
-
-<span class="tok-com">// src/main.cpp, inside the opcontrol loop</span>
-clamp.<span class="tok-fn">button_toggle</span>(C::<span class="tok-fn">held</span>(C::CLAMP_TOGGLE));   <span class="tok-com">// press to toggle</span></code></pre>
+wings.<span class="tok-fn">set</span>(<span class="tok-kw">true</span>);
+wings.<span class="tok-fn">toggle</span>();
+<span class="tok-kw">bool</span> out = wings.<span class="tok-fn">get</span>();</code></pre>
+<p>To drive one from the controller, add a button to <code>robot_controls.hpp</code> (<a class="ez-link" href="#own-buttons">adding your own button</a>).</p>
 <h3 id="piston-groups">Piston groups</h3>
-<pre data-copy><code>#include <span class="tok-str">"Reaper-Template/piston_group.hpp"</span>
-
-ez::Piston <span class="tok-fn">clamp_left</span>(<span class="tok-str">'A'</span>);
-ez::Piston <span class="tok-fn">clamp_right</span>(<span class="tok-str">'B'</span>);
-ez::PistonGroup clamp{{&amp;clamp_left, &amp;clamp_right}, <span class="tok-num">250</span>};   <span class="tok-com">// 250 ms to travel</span>
-
-clamp.<span class="tok-fn">set</span>(<span class="tok-kw">true</span>);
-clamp.<span class="tok-fn">status</span>().settled;   <span class="tok-com">// true once 250 ms have passed since the command</span></code></pre>
-<p>"Settled" is only a timer, since the cylinder has no sensor. Time your real stroke and use that number. Declare pistons as globals so they live for the whole program.</p>
+<pre data-copy><code>reaper::PistonGroup <span class="tok-fn">lifters</span>({&amp;left_lift, &amp;right_lift}, <span class="tok-num">300</span>);   <span class="tok-com">// fire together; 300 ms stroke</span>
+lifters.<span class="tok-fn">set</span>(<span class="tok-kw">true</span>);
+<span class="tok-kw">if</span> (lifters.<span class="tok-fn">status</span>().settled) { /* stroke time has passed */ }</code></pre>
+<p>"Settled" is only a timer, since a cylinder has no sensor. Time your real stroke and use that number.</p>
       </section>
 
       <section class="doc-section" id="sequences" data-title="Sequences">
@@ -561,36 +590,33 @@ std::vector&lt;lift::SequenceStep&gt; score = {
 
       <section class="doc-section" id="roller" data-title="Roller">
         <h2>Roller</h2>
-<p>A color roller with its <strong>own</strong> motor and optical sensor, run by its own background task. Every roller function is safe to call from anywhere. The sensor recognises <strong>red</strong>, <strong>yellow</strong> and <strong>blue</strong>, and the roller turns until your alliance color is in front of it. It never stops on yellow or the other alliance's color.</p>
-<ol class="steps"><li><strong>Set the ports</strong><p><code>ROLLER_MOTOR_PORT</code> (negative reverses it), <code>ROLLER_OPTICAL_PORT</code> and <code>ROLLER_POWER</code> (seek speed, 1-127) in <code>robot_hardware.hpp</code>.</p></li><li><strong>Pick your alliance</strong><p><strong>RED</strong> or <strong>BLUE</strong> on the brain's Routes page, or <code>roller::target_set(roller::Color::Blue)</code>.</p></li><li><strong>Check the colors</strong><p>The Motors page's second line becomes a live readout, e.g. <code>Optical: YELLOW  h52 s0.61 p140  [IDLE]</code>. Hold each color in front of the sensor and check it reads right.</p></li><li><strong>Adjust if needed</strong><p>Hue windows are in the SETTINGS section at the top of <code>include/Reaper-Template/roller.hpp</code>. Defaults: red ≤ 20 or ≥ 340, yellow 40-75, blue 180-250, saturation ≥ 0.35, proximity ≥ 80.</p></li></ol>
-<p><strong>Driver control:</strong> hold <strong>A</strong> to roll to the alliance color and keep it there; release to stop.</p>
-<pre data-copy><code>roller::<span class="tok-fn">roll_to_target</span>(<span class="tok-num">1500</span>);   <span class="tok-com">// blocking: turn until alliance color, max 1.5 s. True if reached.</span>
-
-roller::<span class="tok-fn">seek</span>(<span class="tok-num">1500</span>);             <span class="tok-com">// non-blocking version...</span>
-<span class="tok-com">// ...drive somewhere...</span>
-roller::<span class="tok-fn">wait</span>();                 <span class="tok-com">// ...then wait for it. True if reached.</span>
-
-roller::<span class="tok-fn">maintain</span>();             <span class="tok-com">// keep defending the color until stop()/spin()/seek()</span>
-roller::<span class="tok-fn">maintain_for</span>(<span class="tok-num">1500</span>);     <span class="tok-com">// same, blocking, for 1.5 s, then stop</span>
-roller::<span class="tok-fn">spin</span>(<span class="tok-num">-60</span>);              <span class="tok-com">// plain power, no color logic</span>
-roller::<span class="tok-fn">stop</span>();</code></pre>
+<p>A roller with its <strong>own</strong> motor, run by its own background task. It works fully <strong>without a sensor</strong>: driver buttons spin it and routes run it by time. Add an optical sensor and it can also turn to your alliance colour: it recognises <strong>red</strong>, <strong>yellow</strong> and <strong>blue</strong>, and never stops on yellow or the other alliance's colour.</p>
+<ol class="steps"><li><strong>Set the ports</strong><p><code>ROLLER_MOTOR</code> (negative reverses it) in <code>robot_hardware.hpp</code>. Optional: <code>ROLLER_OPTICAL</code> for the sensor and <code>ROLLER_COLOR_POWER</code> (1-127) for its speed while turning to a colour.</p></li><li><strong>Buttons</strong><p>In <code>robot_controls.hpp</code>: <code>ROLLER_FORWARD</code> / <code>ROLLER_REVERSE</code> spin it while held at <code>ROLLER_POWER</code>. <code>ROLLER_TO_COLOR</code> (A) turns to the alliance colour and holds it, if there's a sensor.</p></li><li><strong>Pick your alliance (sensor only)</strong><p><strong>RED</strong> or <strong>BLUE</strong> on the brain's Routes page, or <code>roller::target_set(roller::Color::Blue)</code>.</p></li><li><strong>Check the colours (sensor only)</strong><p>The Motors page's second line becomes a live readout, e.g. <code>Optical: YELLOW  h52 s0.61 p140  [IDLE]</code>. Hue windows are in SETTINGS at the top of <code>include/Reaper-Template/roller.hpp</code>. Defaults: red ≤ 20 or ≥ 340, yellow 40-75, blue 180-250, saturation ≥ 0.35, proximity ≥ 80.</p></li></ol>
+<p>In routes:</p>
+<pre data-copy><code><span class="tok-fn">roller_for</span>(<span class="tok-num">400_ms</span>);            <span class="tok-com">// spin for 0.4 s, then stop (no sensor needed)</span>
+<span class="tok-fn">roller_for</span>(<span class="tok-num">300_ms</span>, -<span class="tok-num">127</span>);      <span class="tok-com">// reverse</span>
+<span class="tok-fn">roller_spin</span>(<span class="tok-num">127</span>);              <span class="tok-com">// start it and keep driving...</span>
+<span class="tok-fn">roller_stop</span>();                 <span class="tok-com">// ...then stop it</span>
+<span class="tok-fn">roller_to_color</span>();             <span class="tok-com">// turn to the alliance colour (sensor). True if reached.</span>
+<span class="tok-fn">roller_to_color</span>(<span class="tok-num">1.5_s</span>);        <span class="tok-com">// ...giving up after 1.5 s</span></code></pre>
+<p>Lower level, from anywhere: <code>roller::spin(power)</code>, <code>roller::spin_for(power, ms)</code>, <code>roller::stop()</code>, and with a sensor <code>roller::seek(ms)</code> + <code>roller::wait()</code> (non-blocking), <code>roller::maintain()</code> and <code>roller::maintain_for(ms)</code>.</p>
       </section>
 
       <section class="doc-section" id="auto-clamp" data-title="Auto clamp">
         <h2>Auto clamp</h2>
 <p>A distance sensor looks into the claw. When a pin or cup sits in front of it, the claw closes by itself, then holds it until you press open. Works with a motor claw, a pneumatic claw or both. Driver control only.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
-<ol class="steps"><li><strong>Mount and plug in</strong><p>Aim the sensor straight into the claw and set <code>CLAW_DISTANCE_PORT</code> in <code>robot_hardware.hpp</code>. With <code>0</code>, the claw buttons work exactly as before.</p></li><li><strong>Measure</strong><p>Put a pin or cup where it should be grabbed and read the bottom line of the brain's Motors page, e.g. <code>Claw 38mm [ready]</code>.</p></li><li><strong>Set the distances</strong><p>In the SETTINGS section of <code>include/Reaper-Template/auto_clamp.hpp</code>, set <code>DETECT_MM</code> a little above that reading and <code>CLEAR_MM</code> a bit higher still.</p></li><li><strong>Check the direction</strong><p><code>CLOSE_IS_FORWARD = true</code> means R1 (<code>CLAW_FORWARD</code>) closes the claw, motor or piston. Flip it if L1 closes it.</p></li></ol>
+<ol class="steps"><li><strong>Mount and plug in</strong><p>Aim the sensor straight into the claw and set <code>CLAW_DISTANCE</code> in <code>robot_hardware.hpp</code>. With <code>0</code>, the claw buttons work exactly as before.</p></li><li><strong>Measure</strong><p>Put a pin or cup where it should be grabbed and read the bottom line of the brain's Motors page, e.g. <code>Claw 38mm [ready]</code>.</p></li><li><strong>Set the distances</strong><p>In the SETTINGS section of <code>include/Reaper-Template/auto_clamp.hpp</code>, set <code>DETECT_MM</code> a little above that reading and <code>CLEAR_MM</code> a bit higher still.</p></li><li><strong>Check the direction</strong><p><code>CLOSE_IS_FORWARD = true</code> means R1 (<code>CLAW_FORWARD</code>) closes the claw, motor or piston. Flip it if L1 closes it.</p></li></ol>
 <h3 id="clamp-behaviour">How it behaves</h3>
-<ul class="bullets"><li><strong>Grab:</strong> something closer than <code>DETECT_MM</code> for 40 ms closes the claw and the controller rumbles once. A motor claw closes at full power until it stalls on the object, then drops to <code>HOLD_POWER</code>. A pneumatic claw just fires.</li><li><strong>Hold:</strong> it keeps gripping until you press open. Holding close squeezes harder while held.</li><li><strong>Release:</strong> after opening, it won't grab again until the object has been gone from the sensor for 300 ms, so dropping something doesn't re-grab it.</li><li><strong>By hand:</strong> closing on an object yourself turns into a hold when you let go.</li><li><code>AUTO_CLAMP_TOGGLE</code> in <code>robot_controls.hpp</code> turns it on / off mid-match (unbound by default).</li></ul>
+<ul class="bullets"><li><strong>Grab:</strong> something closer than <code>DETECT_MM</code> for 40 ms closes the claw and the controller rumbles once. A motor claw closes at full power until it stalls on the object, then drops to <code>HOLD_POWER</code>. A pneumatic claw just fires.</li><li><strong>Hold:</strong> it keeps gripping until you press open. Holding close squeezes harder while held.</li><li><strong>Release:</strong> after opening, it won't grab again until the object has been gone from the sensor for 300 ms, so dropping something doesn't re-grab it.</li><li><strong>By hand:</strong> closing on an object yourself turns into a hold when you let go.</li><li><code>AUTO_CLAMP</code> in <code>robot_controls.hpp</code> turns it on / off mid-match (unbound by default).</li></ul>
 <table class="api-table"><thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead><tbody><tr><td><code>ENABLED</code></td><td><code>true</code></td><td>Off = the claw buttons work exactly as before.</td></tr><tr><td><code>DETECT_MM</code>, <code>DETECT_MS</code></td><td>50 mm, 40 ms</td><td>Closer than this, for this long, grabs.</td></tr><tr><td><code>CLEAR_MM</code>, <code>CLEAR_MS</code></td><td>100 mm, 300 ms</td><td>Farther than this, for this long, re-arms.</td></tr><tr><td><code>CLOSE_POWER</code></td><td>127</td><td>Motor claw: power while closing.</td></tr><tr><td><code>HOLD_POWER</code></td><td>15</td><td>Motor claw: grip while holding. Higher grips harder but heats the motor.</td></tr><tr><td><code>CLOSE_MAX_MS</code>, <code>STALL_RPM</code></td><td>600 ms, 10 rpm</td><td>Motor claw: when closing counts as done.</td></tr><tr><td><code>RUMBLE_ON_GRAB</code>, <code>PRINT</code></td><td><code>true</code></td><td>Rumble and terminal message on a grab.</td></tr></tbody></table>
       </section>
 
       <section class="doc-section" id="localization" data-title="Localization">
         <h2>Localization</h2>
-<p>Odometry drifts: wheels slip, and every turn adds a little error. Reaper uses up to four distance sensors that see the field walls to pull the robot's X/Y position back to the truth while it drives. It's a particle filter (Monte Carlo localization) of 200 guesses at where the robot is, each scored by how well it explains the readings. Heading still comes from the IMU.</p>
+<p>Odometry drifts: wheels slip, and every turn adds a little error. Reaper uses up to four distance sensors that see the field walls to pull the robot's X/Y position back to the truth while it drives. It's Reaper's own particle filter (Monte Carlo localization): 200 guesses at where the robot is, each scored by how well it explains the readings. Heading still comes from the IMU.</p>
 <h3 id="coordinates">Coordinates</h3>
-<ul class="bullets"><li>The field center is <code>(0, 0)</code>. +X is right, +Y is forward as you face the field from your starting side.</li><li>Headings are clockwise from +Y, in degrees.</li><li>These match EZ-Template's odometry, so <code>chassis.odom_xyt_set()</code> and <code>chassis.pid_odom_set()</code> line up with the corrections.</li></ul>
+<ul class="bullets"><li>The field center is <code>(0, 0)</code>. +X is right, +Y is forward as you face the field from your starting side.</li><li>Headings are clockwise from +Y, in degrees.</li><li>These match Reaper's odometry, so <code>start_at()</code>, <code>drive_to()</code> and <code>path()</code> use the same numbers as the corrections.</li></ul>
 <h3 id="loc-setup">Setup</h3>
 <pre data-copy><code><span class="tok-com">//                                         port, x,    y,    heading, scale</span>
 <span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> localization::Mount DISTANCE_FRONT{ <span class="tok-num">7</span>,  <span class="tok-num">0.0</span>,  <span class="tok-num">6.5</span>,    <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>};
@@ -612,18 +638,17 @@ roller::<span class="tok-fn">stop</span>();</code></pre>
 }</code></pre>
 <p>The second number is how long to average for; the <strong>median</strong> of the readings is used. Leave it out for a single instant reading. A reset is refused if it would move the robot more than <code>DISTANCE_RESET_MAX_JUMP</code> (12 in by default).</p>
 <table class="api-table"><thead><tr><th>Result</th><th>Meaning</th><th>Try</th></tr></thead><tbody><tr><td><code>NoReading</code></td><td>Sensor unplugged, out of range, or not confident</td><td>Check the port; aim squarely at a plain wall</td></tr><tr><td><code>TooFewReadings</code></td><td>Fewer than 3 good readings while averaging</td><td>Average longer, or check the sensor</td></tr><tr><td><code>Unsteady</code></td><td>Readings spread over 1 inch</td><td>Make sure the view to the wall is clear</td></tr><tr><td><code>RobotMoved</code></td><td>The robot moved while averaging</td><td>Call <code>vmp::settle()</code> first</td></tr><tr><td><code>Blocked</code></td><td>A field element in <code>field_map.hpp</code> is in the way</td><td>Use a different wall or sensor</td></tr><tr><td><code>Refused</code></td><td>Not square, not settled, or the jump was too big</td><td>Square up to the wall, wait longer</td></tr><tr><td><code>NotRunning</code></td><td>No distance sensors configured</td><td>Set the ports in <code>robot_hardware.hpp</code></td></tr></tbody></table>
-<h3 id="settle">Why settle, and not just pid_wait?</h3>
-<p>They answer two different questions. <code>chassis.pid_wait()</code> asks the motion controller: "did I reach my target?" It watches the encoders and heading, and returns once the error is small enough. But the robot can still be rocking on its wheels, the lift can still be swinging, and the frame can still be bouncing from the stop. A distance sensor reading taken then is off by a little.</p>
+<h3 id="settle">Why settle, and not just wait for the move?</h3>
+<p>They answer two different questions. <code>chassis.wait()</code> asks the motion controller: "did I reach my target?" It watches the encoders and heading, and returns once the error is small enough. But the robot can still be rocking on its wheels, the lift can still be swinging, and the frame can still be bouncing from the stop. A distance sensor reading taken then is off by a little.</p>
 <p><code>vmp::wait_quiet()</code> asks the IMU: "has the robot physically stopped moving?" It can't tell whether the motion is finished, so on its own it could return in the middle of a smooth, slow drive.</p>
-<p><code>vmp::settle(ms)</code> does both in order: it waits for the motion to finish, then waits up to <code>ms</code> for the robot to be still. Use it anywhere you used to write the two lines. It returns <code>true</code> if the robot really is still, and <code>false</code> if it timed out. Without IMU 1 or IMU 2 it waits a fixed 80 ms instead and returns <code>false</code>. You only need <code>settle</code> before things that need a dead-still robot (wall resets, reading your start position); between ordinary moves, <code>pid_wait()</code> is enough and faster.</p>
+<p><code>vmp::settle(ms)</code> does both in order: it waits for the motion to finish, then waits up to <code>ms</code> for the robot to be still. Use it anywhere you used to write the two lines. It returns <code>true</code> if the robot really is still, and <code>false</code> if it timed out. Without IMU 1 or IMU 2 it waits a fixed 80 ms instead and returns <code>false</code>. You only need <code>settle</code> before things that need a dead-still robot (wall resets, reading your start position); between ordinary moves, <code>chassis.wait()</code> is enough and faster.</p>
       </section>
 
       <section class="doc-section" id="contact-resets" data-title="Contact resets">
         <h2>Contact resets</h2>
 <p>When the robot is pressed against a field element (your aligner seated on a goal, the robot against a match loader in skills), its position is known exactly. A contact reset snaps odometry to that pose. It wipes out drift and any counts a sprung tracking wheel gained or lost when the robot hit. No distance sensors needed.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
-<pre data-copy><code>chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">8_in</span>, <span class="tok-num">80</span>);              <span class="tok-com">// push into the goal</span>
-chassis.<span class="tok-fn">pid_wait</span>();
+<pre data-copy><code><span class="tok-fn">drive</span>(<span class="tok-num">8_in</span>, <span class="tok-num">80</span>);                       <span class="tok-com">// push into the goal</span>
 localization::<span class="tok-fn">contact_reset</span>(field_map::GOAL_1);  <span class="tok-com">// settle, then snap</span></code></pre>
 <p>Contacts go in the CONTACT POINTS section of <code>include/field_map.hpp</code>:</p>
 <pre data-copy><code><span class="tok-kw">inline</span> <span class="tok-kw">constexpr</span> localization::Contact GOAL_1{
@@ -654,7 +679,7 @@ map.segments = {                  <span class="tok-com">// straight things: {x1,
 <p>Slip detection compares what the drive motors say the robot did with what it really did. When they disagree, localization trusts odometry less until a reading confirms the position again, and routes can ask whether the position is still trustworthy.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
 <h3 id="slip-detection">Slip detection</h3>
-<table class="api-table"><thead><tr><th>Check</th><th>Needs</th><th>Catches</th></tr></thead><tbody><tr><td>Drive wheels vs a parallel tracking wheel</td><td>At least one tracking wheel</td><td><code>WheelSpin</code> (wheels turned further than the robot moved) and <code>Pushed</code> (the robot moved further than the wheels turned)</td></tr><tr><td>Wheel-measured turn vs the IMU</td><td><code>chassis.drive_width_set()</code> (wheel centre to wheel centre)</td><td><code>TurnSlip</code>: the wheels turned the robot further than the IMU measured</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Check</th><th>Needs</th><th>Catches</th></tr></thead><tbody><tr><td>Drive wheels vs a parallel tracking wheel</td><td>At least one tracking wheel</td><td><code>WheelSpin</code> (wheels turned further than the robot moved) and <code>Pushed</code> (the robot moved further than the wheels turned)</td></tr><tr><td>Wheel-measured turn vs the IMU</td><td><code>TRACK_WIDTH</code> in <code>robot_hardware.hpp</code> (wheel centre to wheel centre)</td><td><code>TurnSlip</code>: the wheels turned the robot further than the IMU measured</td></tr></tbody></table>
 <p>With neither, it stays off. During a route each slip is printed, e.g. <code>[Slip] left wheels spun 1.4 in more than the robot moved</code>.</p>
 <pre data-copy><code>slip::<span class="tok-fn">slipping</span>();      <span class="tok-com">// true for 300 ms after a slip</span>
 slip::<span class="tok-fn">last</span>();          <span class="tok-com">// the latest slip: kind, side, inches</span>
@@ -677,8 +702,7 @@ slip::<span class="tok-fn">count</span>();         <span class="tok-com">// slip
 <ol class="steps"><li><strong>Still</strong><p>Park the robot. Cards should go <code>quiet</code> within a second. If not, raise <code>QUIET_ACCEL_G</code> / <code>QUIET_GYRO_DPS</code> a little.</p></li><li><strong>Hits</strong><p>Watch <code>peak</code> while driving normally, then while bumping a wall gently. Set <code>IMPACT_G</code> between the two.</p></li><li><strong>Tipping</strong><p>Lean the robot by hand and watch <code>tilt</code>. <code>TIP_WARN_DEG</code> starts the warning, <code>TIP_CLEAR_DEG</code> stops it.</p></li><li><strong>Lift sway</strong><p>Raise the lift, stop hard, and watch the lift card's <code>rot</code>. Set <code>SWAY_GYRO_DPS</code> just under the bad-sway number.</p></li></ol>
 <h3 id="vmp-autons">In autons</h3>
 <pre data-copy><code><span class="tok-kw">const</span> <span class="tok-kw">auto</span> t = pros::<span class="tok-fn">millis</span>();
-chassis.<span class="tok-fn">pid_drive_set</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);
-chassis.<span class="tok-fn">pid_wait</span>();
+<span class="tok-fn">drive</span>(<span class="tok-num">24_in</span>, <span class="tok-num">110</span>);
 <span class="tok-kw">if</span> (vmp::<span class="tok-fn">impact_since</span>(t)) {
   <span class="tok-com">// something hit us during that move: re-check position, back off, etc.</span>
 }</code></pre>
@@ -688,12 +712,12 @@ chassis.<span class="tok-fn">pid_wait</span>();
       <section class="doc-section" id="diagnostics" data-title="Terminal &amp; motor monitor">
         <h2>Terminal &amp; motor monitor</h2>
 <p>Open the PROS terminal (<code>pros terminal</code>) with the brain or controller plugged in. Reaper's messages start with a tag:</p>
-<table class="api-table"><thead><tr><th>Message</th><th>Meaning</th></tr></thead><tbody><tr><td><code>[Reaper] Reaper 1.0 beta ... initializing...</code></td><td>Normal startup. Confirms the version you uploaded.</td></tr><tr><td><code>[Lift] &lt;reason&gt;</code></td><td>The lift failed a startup check. See <a class="ez-link" href="#troubleshooting">Troubleshooting</a>.</td></tr><tr><td><code>[VMP] Invalid/duplicate ports ...</code></td><td>Check the IMU ports.</td></tr><tr><td><code>[Reaper] Localization configuration rejected.</code></td><td>A distance sensor setting is out of range, or two sensors share a port.</td></tr><tr><td><code>[Reaper] Test auton started / finished / cancelled.</code></td><td>Down + B was used.</td></tr><tr><td><code>[Roller] Sees RED (hue 8, sat 0.71, prox 150)</code></td><td>The roller's sensor settled on a new color.</td></tr><tr><td><code>[Roller] Optical sensor on port N is not responding.</code></td><td>Check the optical sensor cable / port.</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Message</th><th>Meaning</th></tr></thead><tbody><tr><td><code>[Reaper] Reaper 2.0 dev initializing...</code></td><td>Normal startup. Confirms the version you uploaded.</td></tr><tr><td><code>[Lift] &lt;reason&gt;</code></td><td>The lift failed a startup check. See <a class="ez-link" href="#troubleshooting">Troubleshooting</a>.</td></tr><tr><td><code>[VMP] Invalid/duplicate ports ...</code></td><td>Check the IMU ports.</td></tr><tr><td><code>[Reaper] Localization configuration rejected.</code></td><td>A distance sensor setting is out of range, or two sensors share a port.</td></tr><tr><td><code>[Reaper] Test auton started / finished / cancelled.</code></td><td>Down + B was used.</td></tr><tr><td><code>[Motors] Drive L1 (port 1) is too hot (55 C) ...</code></td><td>That motor reached its overheat limit and is cutting its own power. Let it cool.</td></tr><tr><td><code>[Motors] Drive L1 (port 1) hit its current limit ...</code></td><td>The motor was stalled or pushing hard and the motor capped its own current, so it felt weak. Not heat.</td></tr><tr><td><code>[Roller] Sees RED (hue 8, sat 0.71, prox 150)</code></td><td>The roller's sensor settled on a new color.</td></tr><tr><td><code>[Roller] Optical sensor on port N is not responding.</code></td><td>Check the optical sensor cable / port.</td></tr></tbody></table>
 <h3 id="motor-monitor">Motor monitor</h3>
-<p>A background task checks every configured motor's connection and temperature and feeds the brain's <a class="ez-link" href="#motors-page">Motors page</a>.</p>
+<p>A background task checks every configured motor four times a second (connection, temperature, the hottest reading since boot, and the motor's own overheat and current-limit flags) and feeds the brain's <a class="ez-link" href="#motors-page">Motors page</a>.</p>
 <pre data-copy><code><span class="tok-kw">for</span> (<span class="tok-kw">const</span> <span class="tok-kw">auto</span>&amp; m : motor_monitor::<span class="tok-fn">snapshot</span>())
-  <span class="tok-fn">printf</span>(<span class="tok-str">"%s port %d %.0f C\n"</span>, m.name.<span class="tok-fn">c_str</span>(), m.port, m.temperature);</code></pre>
-<p><strong>Two IMUs:</strong> EZ-Template compares them. If they disagree by more than 15° (<code>chassis.imu_drift_threshold_set()</code>), it flags the drift.</p>
+  <span class="tok-fn">printf</span>(<span class="tok-str">"%s port %d hottest %.0f C\n"</span>, m.name.<span class="tok-fn">c_str</span>(), m.port, m.peak);</code></pre>
+<p><strong>Two IMUs:</strong> heading comes from IMU 1. If IMU 1 stops answering, Reaper switches to IMU 2 without a jump in heading.</p>
       </section>
 
       <section class="doc-section" id="troubleshooting" data-title="Troubleshooting">
@@ -701,7 +725,7 @@ chassis.<span class="tok-fn">pid_wait</span>();
 <h3 id="ts-build">Building and uploading</h3>
 <table class="api-table"><thead><tr><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td><code>pros</code> command not found</td><td>Use the PROS terminal from the VS Code sidebar, or reinstall the PROS extension.</td></tr><tr><td>Build errors right after unzipping</td><td>Make sure the folder you opened contains <code>project.pros</code>. Run <code>pros make clean</code>, then <code>pros make</code>.</td></tr><tr><td>Upload can't find the brain</td><td>Try another cable or USB port, and close anything else using the brain.</td></tr></tbody></table>
 <h3 id="ts-robot">Robot</h3>
-<table class="api-table"><thead><tr><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>Nothing moves</td><td>The ports are probably still <code>0</code>. Set them in <code>robot_hardware.hpp</code>.</td></tr><tr><td>Robot spins when you push forward</td><td>One side is reversed. Flip the signs of that side's ports.</td></tr><tr><td>One motor fights the others</td><td>That single motor's sign is wrong.</td></tr><tr><td>Heading goes the wrong way</td><td>The IMU is mounted upside down or sideways. Mount it flat.</td></tr><tr><td>Can't select a route</td><td>The robot is enabled by a field controller, or a route is running.</td></tr><tr><td>Down + B does nothing</td><td>It only works with <strong>no</strong> field controller or competition switch connected.</td></tr><tr><td>Joystick feels different after Left, Right, Y or A</td><td>Those buttons also change EZ-Template's joystick curve. See <a class="ez-link" href="#button-map">Driver controls</a>.</td></tr></tbody></table>
+<table class="api-table"><thead><tr><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>Nothing moves</td><td>The ports are probably still <code>0</code>. Set them in <code>robot_hardware.hpp</code>.</td></tr><tr><td>Robot spins when you push forward</td><td>One side is reversed. Flip the signs of that side's ports.</td></tr><tr><td>One motor fights the others</td><td>That single motor's sign is wrong.</td></tr><tr><td>Heading goes the wrong way</td><td>The IMU is mounted upside down or sideways. Mount it flat.</td></tr><tr><td>Can't select a route</td><td>The robot is enabled by a field controller, or a route is running.</td></tr><tr><td>Down + B does nothing</td><td>It only works with <strong>no</strong> field controller or competition switch connected.</td></tr></tbody></table>
 <h3 id="ts-lift">Lift messages</h3>
 <table class="api-table"><thead><tr><th>Message</th><th>Cause / fix</th></tr></thead><tbody><tr><td><code>L: settings</code></td><td>A value in the SETTINGS section of <code>lift.hpp</code> is invalid.</td></tr><tr><td><code>L: preset</code></td><td>A preset is outside 0…<code>max_height</code>.</td></tr><tr><td><code>L: rot config</code> / <code>L: rot sensor</code></td><td>Rotation sensor port taken or invalid, or no valid reading.</td></tr><tr><td><code>L: left units</code> / <code>brake</code> / <code>encoder</code></td><td>The motor answered, but a setup command failed. Reseat the cable.</td></tr><tr><td>Lift won't go up in a <code>move_to</code></td><td><code>max_height</code> is still 0, or the target is above it.</td></tr><tr><td>Lift goes up forever with R2</td><td><code>allow_unbounded_jog</code> is still <code>true</code>.</td></tr><tr><td>Heights change between runs</td><td>The lift wasn't at the bottom when the program started.</td></tr></tbody></table>
 <p>Once you've fixed a lift problem, put the lift at the bottom and press <strong>Left</strong> (with R2/L2 released) to retry, or restart the program.</p>
@@ -709,13 +733,10 @@ chassis.<span class="tok-fn">pid_wait</span>();
 
       <section class="doc-section" id="credits" data-title="Credits &amp; help">
         <h2>Credits &amp; help</h2>
-<p>Reaper is created and maintained by <strong>Za'Ron Lee</strong> (4588G Gambit). It started as an edited version of <a class="ez-link" href="https://ez-robotics.github.io/EZ-Template/" target="_blank" rel="noopener">EZ-Template</a> and grew from there. Thank you to the EZ-Robotics team.</p>
-<table class="api-table"><thead><tr><th>Project</th><th>Author</th><th>License</th></tr></thead><tbody><tr><td><a class="ez-link" href="https://github.com/EZ-Robotics/EZ-Template" target="_blank" rel="noopener">EZ-Template</a>, EZ-Units</td><td>EZ-Robotics</td><td>MPL-2.0</td></tr><tr><td>RW-Template</td><td>Richard Wang</td><td>MIT</td></tr><tr><td><a class="ez-link" href="https://github.com/purduesigbots/pros" target="_blank" rel="noopener">PROS</a>, OkapiLib</td><td>Purdue SIGBots</td><td>MPL-2.0</td></tr><tr><td><a class="ez-link" href="https://github.com/lvgl/lvgl" target="_blank" rel="noopener">LVGL</a></td><td>LVGL Kft</td><td>MIT</td></tr><tr><td><a class="ez-link" href="https://github.com/LemLib/LemLib" target="_blank" rel="noopener">LemLib</a> (ideas)</td><td>Liam Teale and contributors</td><td>MIT</td></tr></tbody></table>
-<p>Thanks also to <a class="ez-link" href="https://github.com/AlexBryan1/LightLib" target="_blank" rel="noopener">LightLib</a> by Alex Bryan, for helping with parts of the auton selector.</p>
-<p>Reaper is released under the Mozilla Public License 2.0. The full license texts are in the <code>licenses/</code> folder, and <code>CREDITS.md</code> says exactly what came from where. If you fork Reaper, keep <code>LICENSE.md</code>, <code>CREDITS.md</code>, <code>licenses/</code> and the header at the top of each file.</p>
-<div class="callout"><b>Need help?</b><p>Email <a class="ez-link" href="mailto:zaronworks@gmail.com">zaronworks@gmail.com</a> or message <strong>okimzaron</strong> on Discord. Include your Reaper version, PROS kernel version (<code>pros conduct info-project</code>), what you expected, what happened, and the terminal output.</p></div>
-<div class="callout warn"><b>Still in testing</b><p>Everything in Reaper is still being tested. Check each feature on your own robot before you rely on it in a match. Most of Reaper's features are marked in the project itself: every file Reaper wrote starts with a <code>// [Reaper]</code> comment saying what it does, and Reaper's additions inside EZ-Template's files are tagged the same way. That's there for engineering notebooks, and so anyone reading the code can tell what Reaper added and what came from EZ-Template, RW-Template and PROS. Search the project for <code>[Reaper</code> to find all of it.</p></div>
-<nav class="pager" aria-label="More"><a href="../"><span>Back to</span><b>← Reaper home</b></a><a class="next" href="https://zaronworks.online/"><span>Return to</span><b>Portfolio →</b></a></nav>
+<p>Reaper is created and maintained by <strong>Za'Ron Lee</strong> (4588G Gambit) and released under the Mozilla Public License 2.0. Reaper 2's core is Reaper's own code; it grew out of these projects, and each keeps its own license (full texts in <code>licenses/</code>):</p>
+<table class="api-table"><thead><tr><th>Project</th><th>Author</th><th>License</th><th>What Reaper took from it</th></tr></thead><tbody><tr><td><a class="ez-link" href="https://github.com/EZ-Robotics/EZ-Template" target="_blank" rel="noopener">EZ-Template</a></td><td>EZ-Robotics</td><td>MPL-2.0</td><td>Where Reaper started. Reaper 1 was built on EZ-Template 4.0.0-beta.4; Reaper 2 was rewritten as its own core with no EZ-Template code left. Ideas carried over: exit conditions, <code>turn_by</code> relative to the last target, the auton selector layout, unit literals.</td></tr><tr><td>RW-Template</td><td>Richard Wang</td><td>MIT</td><td>Ideas rewritten for Reaper (no code copied): the particle filter's design and the wall-reset maths, and the auto-tuner's score and live kP / kD display.</td></tr><tr><td><a class="ez-link" href="https://github.com/purduesigbots/pros" target="_blank" rel="noopener">PROS</a></td><td>Purdue SIGBots</td><td>MPL-2.0</td><td>The kernel (4.2.2) Reaper runs on. Includes FreeRTOS (MIT).</td></tr><tr><td><a class="ez-link" href="https://github.com/purduesigbots/OkapiLib" target="_blank" rel="noopener">OkapiLib</a></td><td>Purdue SIGBots</td><td>MPL-2.0</td><td>The units idea (typed lengths, angles and times).</td></tr><tr><td><a class="ez-link" href="https://github.com/lvgl/lvgl" target="_blank" rel="noopener">LVGL</a></td><td>LVGL Kft</td><td>MIT</td><td>Graphics library behind the splash and dashboard.</td></tr><tr><td><a class="ez-link" href="https://github.com/LemLib/LemLib" target="_blank" rel="noopener">LemLib</a></td><td>Liam Teale and contributors</td><td>MIT</td><td>Ideas: measured wheel sizes, joystick minimum output.</td></tr><tr><td><a class="ez-link" href="https://github.com/AlexBryan1/LightLib" target="_blank" rel="noopener">LightLib</a></td><td>AlexBryan1 and contributors</td><td>MPL-2.0</td><td>Ideas: the auto-tuner's three-step search and alternating runs.</td></tr><tr><td><a class="ez-link" href="https://github.com/jiazegao/RCL-Tracking" target="_blank" rel="noopener">RCL-Tracking</a></td><td>jiazegao</td><td>-</td><td>Ideas (no code copied): the distance sensor confidence check, averaged wall resets and the field map.</td></tr></tbody></table>
+<p>Every file Reaper wrote starts with a <code>// [Reaper]</code> tag; search for <code>[Reaper</code> to see all of it (handy for an engineering notebook). If you fork Reaper, keep <code>LICENSE.md</code>, <code>CREDITS.md</code>, the <code>licenses/</code> folder and the license header at the top of each file.</p>
+<p>The scythe splash art and the 4588G Gambit logo belong to 4588G Gambit. Swap in your own logo (<a class="ez-link" href="#brain-screen">Brain screen</a>).</p>
       </section>
     </main>
 

@@ -115,7 +115,7 @@ void stop();  // Cancels sequence/movement; holds current height.
 bool move_to(double motor_degrees);
 void return_to_start();
 void driver_update(bool up, bool down, bool return_pressed);
-void claw_driver_update(int power);  // Replaces direct claw.move() in opcontrol; heartbeat protected.
+void claw_driver_update(int power);  // Claw motor power (driver or route). Goes through the lift task when there is a lift (heartbeat protected), otherwise straight to the motor.
 Status get_status();
 bool wait_until_settled(std::uint32_t timeout_ms = 4500);
 bool set_preset(const std::string&, double motor_degrees);
