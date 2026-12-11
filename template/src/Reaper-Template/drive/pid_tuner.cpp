@@ -5,7 +5,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
 #include "Reaper-Template/drive/drive.hpp"
-#include "Reaper-Template/sdcard.hpp"
+#include "reaper/dashboard.hpp"
 #include "Reaper-Template/util.hpp"
 #include "liblvgl/llemu.hpp"
 #include "pros/llemu.hpp"
@@ -41,9 +41,7 @@ pros::controller_digital_e_t Drive::pid_tuner_button_right_get() { return pid_tu
 
 // Initialize the brain screen
 void Drive::pid_tuner_brain_init() {
-  last_auton_selector_state = ez::as::enabled();
-  // Shut off auton selector
-  ez::as::shutdown();
+  last_auton_selector_state = false;  // [Reaper] the dashboard is LVGL, nothing to shut off
   pros::lcd::initialize();
 }
 
@@ -65,10 +63,10 @@ void Drive::pid_tuner_print_brain_set(bool input) {
     } else if (pid_tuner_lcd_b) {
       pid_tuner_lcd_b = input;
       if (last_auton_selector_state) {
-        ez::as::initialize();
+        reaper::dashboard.ui_show();
       } else {
         pros::lcd::shutdown();
-        ez::as::auton_selector.ui_show();  // give the brain screen back to the Reaper dashboard
+        reaper::dashboard.ui_show();  // give the brain screen back to the Reaper dashboard
       }
     }
   }
@@ -105,10 +103,10 @@ void Drive::pid_tuner_disable() {
   // The brain screen was only taken over if the tuner was printing to it
   if (!pid_tuner_lcd_b) return;
   if (last_auton_selector_state) {
-    ez::as::initialize();
+    reaper::dashboard.ui_show();
   } else {
     pros::lcd::shutdown();
-    ez::as::auton_selector.ui_show();  // give the brain screen back to the Reaper dashboard
+    reaper::dashboard.ui_show();  // give the brain screen back to the Reaper dashboard
   }
 }
 

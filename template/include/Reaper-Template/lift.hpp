@@ -77,7 +77,7 @@ inline std::vector<Preset> presets() {
 // ============================================================================================================
 // 2. WHAT YOU CALL
 // ============================================================================================================
-namespace ez {
+namespace reaper {
 class PistonGroup;
 }
 
@@ -129,7 +129,7 @@ struct SequenceStep {
   double value = 0;                 // Lift motor degrees, claw power, or pneumatic bool (0/1).
   std::uint32_t duration_ms = 0;    // Timed claw/wait steps.
   std::uint32_t timeout_ms = 4000;  // Required finite deadline for every step.
-  ez::PistonGroup* pistons = nullptr;
+  reaper::PistonGroup* pistons = nullptr;
 };
 // A sequence exclusively owns lift + claw until complete/cancelled. Pistons retain
 // their commanded state on cancel; a cylinder cannot be stopped halfway in software.

@@ -1,8 +1,6 @@
-/* This Source Code Form is subject to the Mozilla Public License, v. 2.0.
- * You can obtain one at http://mozilla.org/MPL/2.0/. */
+// [Reaper] Touch dashboard. See include/reaper/dashboard.hpp.
 
-// [Reaper] Touch dashboard.
-
+#include "reaper/dashboard.hpp"
 #include "Reaper-Template/api.hpp"
 #include "Reaper-Template/roller.hpp"
 #include "Reaper-Template/vmp.hpp"
@@ -15,12 +13,11 @@
 #include <cstring>
 #include <cmath>
 #include "pros/rtos.hpp"
-#include "liblvgl/llemu.hpp"
 #include "robot_hardware.hpp"
 
 namespace {
 
-ez::AutonSelector* g_selector_refresh_owner = nullptr;
+reaper::Dashboard* g_selector_refresh_owner = nullptr;
 
 void no_scroll(lv_obj_t* obj);
 
@@ -137,98 +134,39 @@ int clamp_index(int value, int count) {
 
 }  // namespace
 
-ez::AutonSelector::AutonSelector(std::vector<Auton> autons) {
-  autons_add(std::move(autons));
-}
+reaper::Dashboard reaper::dashboard;
 
-void ez::AutonSelector::autons_add(std::vector<Auton> autons) {
-  if (autons.size() > 15) autons.resize(15);
-  Autons = std::move(autons);
-  match_count_ = static_cast<int>(Autons.size());
-  auton_count = match_count_;
-  auton_page_current = last_auton_page_current = 0;
-  match_selected_ = skills_selected_ = 0;
-  selected_index_.store(0);
+bool reaper::Dashboard::selection_allowed() const { return reaper::routes::can_pick(); }
+
+void reaper::Dashboard::select(bool skills, int index) {
+  if (!selection_allowed()) return;
+  reaper::routes::pick(skills, index);
+  if (reaper::routes::is_skills()) skills_selected_ = reaper::routes::picked();
+  else match_selected_ = reaper::routes::picked();
   ui_dirty_.store(true);
 }
 
-void ez::AutonSelector::skills_add(std::vector<Auton> skills) {
-  if (skills.size() > 3) skills.resize(3);
-  Autons.resize(match_count_);
-  Autons.insert(Autons.end(), skills.begin(), skills.end());
-  auton_count = static_cast<int>(Autons.size());
-  ui_dirty_.store(true);
-}
-
-void ez::AutonSelector::selected_auton_print() {
-  auton_count = static_cast<int>(Autons.size());
-  auton_page_current = clamp_index(auton_page_current, auton_count);
-  last_auton_page_current = auton_page_current;
-  selected_index_.store(auton_page_current);
-  // Legacy LLEMU text only; the touch UI shows the selection itself. Never touch LLEMU unless something
-  // (the PID tuner) already started it, or it would flash over the boot screen.
-  if (!ui_ready_.load() && !Autons.empty() && pros::lcd::is_initialized()) {
-    ez::screen_lines_clear();
-    ez::screen_print(Autons[auton_page_current].Name);
-  }
-  ui_dirty_.store(true);
-}
-
-void ez::AutonSelector::selected_auton_call() {
-  selection_lock(true);
-  const int index = selected_index_.load();
-  if (index >= 0 && index < static_cast<int>(Autons.size()) && Autons[index].auton_call)
-    Autons[index].auton_call();
-  selection_lock(false);
-}
-
-const ez::Auton* ez::AutonSelector::selected_auton() const {
-  const int index = selected_index_.load();
-  return index >= 0 && index < static_cast<int>(Autons.size()) ? &Autons[index] : nullptr;
-}
-
-void ez::AutonSelector::selection_lock(bool locked) {
-  running_.store(locked);
-  ui_dirty_.store(true);
-}
-
-bool ez::AutonSelector::selection_allowed() const {
-  return !running_.load() &&
-      !(pros::competition::is_connected() && !pros::competition::is_disabled());
-}
-
-void ez::AutonSelector::select_index(int index) {
-  if (!selection_allowed() || Autons.empty()) return;
-  index = clamp_index(index, static_cast<int>(Autons.size()));
-  auton_page_current = last_auton_page_current = index;
-  selected_index_.store(index);
-  if (index < match_count_) match_selected_ = index;
-  else skills_selected_ = index - match_count_;
-  ez::as::auto_sd_update();
-  ui_dirty_.store(true);
-}
-
-bool ez::AutonSelector::ui_enabled() const { return ui_ready_.load(); }
-void ez::AutonSelector::ui_initialize() {
+bool reaper::Dashboard::ui_enabled() const { return ui_ready_.load(); }
+void reaper::Dashboard::ui_initialize() {
   if (ui_ready_.load() || ui_requested_.exchange(true)) return;
-  lv_async_call(&AutonSelector::build_ui_async, this);
+  lv_async_call(&Dashboard::build_ui_async, this);
   for (int i = 0; i < 100 && !ui_ready_.load(); ++i) pros::delay(5);
 }
-void ez::AutonSelector::ui_show() {
-  if (ui_ready_.load()) lv_async_call(&AutonSelector::show_ui_async, this);
+void reaper::Dashboard::ui_show() {
+  if (ui_ready_.load()) lv_async_call(&Dashboard::show_ui_async, this);
 }
-void ez::AutonSelector::build_ui_async(void* context) {
-  auto* self = static_cast<AutonSelector*>(context);
+void reaper::Dashboard::build_ui_async(void* context) {
+  auto* self = static_cast<Dashboard*>(context);
   if (!self) return;
   self->build_ui();
   self->ui_ready_.store(true);
 }
-void ez::AutonSelector::show_ui_async(void* context) {
-  auto* self = static_cast<AutonSelector*>(context);
+void reaper::Dashboard::show_ui_async(void* context) {
+  auto* self = static_cast<Dashboard*>(context);
   if (self && self->screen_) load_screen(self->screen_);
 }
 
-void ez::AutonSelector::build_ui() {
+void reaper::Dashboard::build_ui() {
 #if LVGL_VERSION_MAJOR >= 9
   const int full_width = lv_display_get_horizontal_resolution(nullptr);
   const int height = lv_display_get_vertical_resolution(nullptr);
@@ -292,9 +230,9 @@ void ez::AutonSelector::build_ui() {
   lv_label_set_text(skills_label, "Skills Match");
   lv_obj_center(skills_label);
 
-  skills_panel_ = selected_index_.load() >= match_count_ && auton_count > match_count_;
-  if (skills_panel_) skills_selected_ = selected_index_.load() - match_count_;
-  else match_selected_ = selected_index_.load();
+  skills_panel_ = reaper::routes::is_skills();
+  if (skills_panel_) skills_selected_ = reaper::routes::picked();
+  else match_selected_ = reaper::routes::picked();
   rebuild_entry_list();
   g_selector_refresh_owner = this;
   refresh_timer_ = lv_timer_create(refresh_timer_cb, 100, this);
@@ -303,12 +241,11 @@ void ez::AutonSelector::build_ui() {
   load_screen(screen_);
 }
 
-void ez::AutonSelector::rebuild_entry_list() {
+void reaper::Dashboard::rebuild_entry_list() {
   if (!list_panel_) return;
   lv_obj_clean(list_panel_);
   entry_buttons_.clear();
-  const int start = skills_panel_ ? match_count_ : 0;
-  const int count = skills_panel_ ? auton_count - match_count_ : match_count_;
+  const int count = skills_panel_ ? reaper::routes::skills_count() : reaper::routes::match_count();
   const int columns = skills_panel_ ? 3 : 5;
   const int rows = skills_panel_ ? 1 : 3;
   const int gap = 5;
@@ -327,23 +264,23 @@ void ez::AutonSelector::rebuild_entry_list() {
     lv_obj_set_width(label, cell_w - 10);
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_text(label, Autons[start + i].Name.c_str());
+    const reaper::Route* route = skills_panel_ ? reaper::routes::skills(i) : reaper::routes::match(i);
+    lv_label_set_text(label, route ? route->name.c_str() : "");
     lv_obj_center(label);
     entry_buttons_.push_back(button);
   }
 }
 
-void ez::AutonSelector::refresh_ui() {
+void reaper::Dashboard::refresh_ui() {
   if (!screen_) return;
-  const int selected = selected_index_.load();
-  const bool skills = selected >= match_count_ && auton_count > match_count_;
+  const int selected = reaper::routes::picked();
+  const bool skills = reaper::routes::is_skills();
   if (skills != skills_panel_) {
     skills_panel_ = skills;
     rebuild_entry_list();
   }
-  const int start = skills_panel_ ? match_count_ : 0;
   for (std::size_t i = 0; i < entry_buttons_.size(); ++i)
-    style_button(entry_buttons_[i], start + static_cast<int>(i) == selected);
+    style_button(entry_buttons_[i], static_cast<int>(i) == selected);
   style_button(autons_tab_, !skills_panel_);
   style_button(skills_tab_, skills_panel_);
   const bool red = roller::target_get() == roller::Color::Red;
@@ -357,27 +294,30 @@ void ez::AutonSelector::refresh_ui() {
   lv_obj_set_style_border_width(color_button_, 2, 0);
   lv_obj_set_style_border_color(color_button_, lv_color_hex(theme::NAV_IDLE), 0);
   std::string text = "No route registered";
-  if (selected >= 0 && selected < auton_count) {
-    text = running_.load() ? "Running: " : "Selected: ";
-    text += (skills_panel_ ? "Skills / " : "Match / ") + Autons[selected].Name;
+  if (const reaper::Route* route = reaper::routes::selected()) {
+    text = reaper::routes::running() ? "Running: " : "Selected: ";
+    text += (skills_panel_ ? "Skills / " : "Match / ") + route->name;
   }
   lv_label_set_text(status_label_, text.c_str());
   lv_label_set_text(home_status_, text.c_str());
 }
 
-void ez::AutonSelector::set_panel(bool skills) {
+void reaper::Dashboard::set_panel(bool skills) {
   if (!selection_allowed()) return;
-  const int count = skills ? auton_count - match_count_ : match_count_;
+  const int count = skills ? reaper::routes::skills_count() : reaper::routes::match_count();
   if (count <= 0) return;
-  select_index((skills ? match_count_ : 0) +
-               clamp_index(skills ? skills_selected_ : match_selected_, count));
+  select(skills, clamp_index(skills ? skills_selected_ : match_selected_, count));
   refresh_ui();
 }
-void ez::AutonSelector::refresh_timer_cb(lv_timer_t*) {
+void reaper::Dashboard::refresh_timer_cb(lv_timer_t*) {
   auto* self = g_selector_refresh_owner;
   if (!self) return;
   // Keep widgets stable until the current touch is released or cancelled.
   if (self->touch_.pressed()) return;
+  if (reaper::routes::revision() != self->seen_revision_) {
+    self->seen_revision_ = reaper::routes::revision();
+    self->ui_dirty_.store(true);
+  }
   if (self->ui_dirty_.exchange(false)) self->refresh_ui();
   if (++self->motor_tick_ >= 5) {
     self->motor_tick_ = 0;
@@ -387,36 +327,36 @@ void ez::AutonSelector::refresh_timer_cb(lv_timer_t*) {
   if (self->view_ == View::Sensors && self->motor_tick_ % 2 == 0) self->refresh_sensors();  // 5 Hz
   if (self->view_ == View::Home && self->motor_tick_ % 2 == 0) self->refresh_start_check();  // 5 Hz
 }
-void ez::AutonSelector::entry_button_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::entry_button_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (!self || !self->accept_touch(event)) return;
   auto* target = static_cast<lv_obj_t*>(lv_event_get_target(event));
   for (std::size_t i = 0; i < self->entry_buttons_.size(); ++i) {
     if (target == self->entry_buttons_[i]) {
-      self->select_index((self->skills_panel_ ? self->match_count_ : 0) + static_cast<int>(i));
+      self->select(self->skills_panel_, static_cast<int>(i));
       return;
     }
   }
 }
-void ez::AutonSelector::tab_button_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::tab_button_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (self && self->accept_touch(event)) self->set_panel(lv_event_get_target(event) == self->skills_tab_);
 }
-void ez::AutonSelector::color_button_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::color_button_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (!self || !self->accept_touch(event) || !self->selection_allowed()) return;
   roller::target_set(roller::target_get() == roller::Color::Red ? roller::Color::Blue : roller::Color::Red);
   self->ui_dirty_.store(true);
 }
 
-void ez::AutonSelector::dashboard_configure(const void* logo,
+void reaper::Dashboard::dashboard_configure(const void* logo,
     std::function<std::vector<MotorStatus>()> provider) {
   if (ui_requested_.load()) return;
   logo_ = logo;
   motor_provider_ = std::move(provider);
 }
 
-void ez::AutonSelector::build_dashboard(int width, int height) {
+void reaper::Dashboard::build_dashboard(int width, int height) {
   const int content_width = width - 56;
   const char* names[] = {LV_SYMBOL_HOME, "A", "M", "S"};
   for (int i = 0; i < 4; ++i) {
@@ -531,7 +471,7 @@ void ez::AutonSelector::build_dashboard(int width, int height) {
 }
 
 // ---- Sensors page (VMP) -------------------------------------------------------------------------------
-void ez::AutonSelector::build_sensors_page(int content_width, int height) {
+void reaper::Dashboard::build_sensors_page(int content_width, int height) {
   auto* title = lv_label_create(sensors_panel_);
   lv_label_set_text(title, "SENSORS | IMU MOTION");
   lv_obj_set_pos(title, 8, 9);
@@ -588,7 +528,7 @@ void ez::AutonSelector::build_sensors_page(int content_width, int height) {
   lv_obj_center(label);
 }
 
-void ez::AutonSelector::refresh_sensors() {
+void reaper::Dashboard::refresh_sensors() {
   if (!sensors_panel_) return;
   static const char* const slot_names[] = {"IMU 1", "IMU 2", "Lift IMU"};
   const auto ports = RobotHardware::vmp_ports();
@@ -632,15 +572,15 @@ void ez::AutonSelector::refresh_sensors() {
                               lv_color_hex(w.alert == vmp::Alert::none ? theme::ACCENT : theme::HOT), 0);
 }
 
-void ez::AutonSelector::tilt_zero_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::tilt_zero_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (!self || !self->accept_touch(event)) return;
   vmp::tilt_reference_reset();  // the next still moment becomes "flat"
 }
 
 // Motors page legend line: shows what the roller's optical sensor sees, so colour thresholds can be checked on the real robot.
 // [Reaper] Home page line for the start-position check: red until placed, green once placed.
-void ez::AutonSelector::refresh_start_check() {
+void reaper::Dashboard::refresh_start_check() {
   if (!home_start_) return;
   const auto status = start_check::status();
   char text[96];
@@ -653,7 +593,7 @@ void ez::AutonSelector::refresh_start_check() {
   lv_obj_set_style_text_color(home_start_, lv_color_hex(color), 0);
 }
 
-void ez::AutonSelector::refresh_roller() {
+void reaper::Dashboard::refresh_roller() {
   if (!roller_label_) return;
   char text[96];
   if (RobotHardware::ROLLER_OPTICAL_PORT == 0) {
@@ -679,7 +619,7 @@ void ez::AutonSelector::refresh_roller() {
   lv_label_set_text(roller_label_, text);
 }
 
-void ez::AutonSelector::set_view(View view) {
+void reaper::Dashboard::set_view(View view) {
   view_ = view;
   visible(home_panel_, view == View::Home);
   visible(routes_panel_, view == View::Routes);
@@ -691,7 +631,7 @@ void ez::AutonSelector::set_view(View view) {
   if (view == View::Motors) refresh_roller();
 }
 
-void ez::AutonSelector::refresh_motors() {
+void reaper::Dashboard::refresh_motors() {
   const auto motors = motor_provider_ ? motor_provider_() : std::vector<MotorStatus>{};
   motor_pages_ = std::max(1, (static_cast<int>(motors.size()) + 5) / 6);
   motor_page_ = clamp_index(motor_page_, motor_pages_);
@@ -735,14 +675,14 @@ void ez::AutonSelector::refresh_motors() {
   visible(motor_prev_, motor_pages_ > 1);
   visible(motor_next_, motor_pages_ > 1);
 }
-void ez::AutonSelector::nav_button_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::nav_button_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (!self || !self->accept_touch(event)) return;
   for (int i = 0; i < 4; ++i)
     if (lv_event_get_target(event) == self->nav_[i]) self->set_view(static_cast<View>(i));
 }
-void ez::AutonSelector::motor_page_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::motor_page_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (!self || !self->accept_touch(event)) return;
   const int step = lv_event_get_target(event) == self->motor_next_ ? 1 : -1;
   self->motor_page_ = (self->motor_page_ + step + self->motor_pages_) % self->motor_pages_;
@@ -750,8 +690,8 @@ void ez::AutonSelector::motor_page_cb(lv_event_t* event) {
 }
 
 // All state below is owned by the LVGL task, just like its widget callbacks.
-void ez::AutonSelector::touch_event_cb(lv_event_t* event) {
-  auto* self = static_cast<AutonSelector*>(lv_event_get_user_data(event));
+void reaper::Dashboard::touch_event_cb(lv_event_t* event) {
+  auto* self = static_cast<Dashboard*>(lv_event_get_user_data(event));
   if (!self) return;
   auto* target = lv_event_get_target(event);
   switch (lv_event_get_code(event)) {
@@ -762,6 +702,6 @@ void ez::AutonSelector::touch_event_cb(lv_event_t* event) {
   }
 }
 
-bool ez::AutonSelector::accept_touch(lv_event_t* event) {
+bool reaper::Dashboard::accept_touch(lv_event_t* event) {
   return touch_.click(lv_event_get_target(event), lv_tick_get());
 }

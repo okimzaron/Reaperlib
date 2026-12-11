@@ -3,7 +3,7 @@
 // [Reaper] Touch filter for the dashboard: only counts clean taps (rejects bounce and double hits).
 #include <cstdint>
 
-namespace ez::detail {
+namespace reaper::detail {
 // LVGL supplies gesture recognition; this only gates completed clicks and
 // rejects short contact bounce. Unsigned elapsed time handles tick rollover.
 class TouchGate {

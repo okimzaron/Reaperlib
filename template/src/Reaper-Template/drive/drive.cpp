@@ -161,8 +161,6 @@ void Drive::drive_defaults_set() {
   pid_drive_toggle(true);
   pid_print_toggle(true);
 
-  // Disables limit switch for auto selector, unless the user has already turned it on
-  if (!as::limit_switch_right && !as::limit_switch_left) as::limit_switch_lcd_initialize(nullptr, nullptr);
 }
 
 double Drive::drive_angle_get() { return drive_imu_get(); }
@@ -536,7 +534,7 @@ void Drive::drive_brake_set(pros::motor_brake_mode_e_t brake_type) {
 pros::motor_brake_mode_e_t Drive::drive_brake_get() { return CURRENT_BRAKE; }
 
 void Drive::initialize(bool run_loading_animation) {
-  opcontrol_curve_sd_initialize();
+  // [Reaper] no SD card: the joystick curve is set in robot_controls.hpp
   drive_imu_calibrate(run_loading_animation);
   drive_sensor_reset();
 }

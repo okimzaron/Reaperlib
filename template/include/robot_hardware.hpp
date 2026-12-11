@@ -9,6 +9,8 @@
 #include "Reaper-Template/localization.hpp"
 #include "field_map.hpp"
 #include "Reaper-Template/roller.hpp"
+#include "reaper/drive.hpp"
+#include "reaper/piston.hpp"
 
 namespace hardware {
 enum class TrackerType { Rotation, ADI, ExpanderADI };
@@ -92,12 +94,15 @@ class RobotHardware {
   pros::Motor lift_left{LIFT_LEFT_PORT};
   pros::Motor lift_right{LIFT_RIGHT_PORT};
   pros::Motor claw{CLAW_PORT};
-  std::unique_ptr<ez::Piston> claw_piston;  // [Reaper] set(true) = closed. Null without CLAW_PISTON_PORT
+  std::unique_ptr<reaper::Piston> claw_piston;  // [Reaper] set(true) = closed. Null without CLAW_PISTON_PORT
   // Declare tracker ownership before chassis so chassis is destroyed first.
   std::unique_ptr<ez::tracking_wheel> left_tracker;
   std::unique_ptr<ez::tracking_wheel> right_tracker;
   ez::Drive chassis{DRIVE_LEFT_PORTS, DRIVE_RIGHT_PORTS, imu_ports(),
                     DRIVE_WHEEL_DIAMETER, DRIVE_WHEEL_RPM};
+  // [Reaper 2] The new drivetrain. Driver control runs on it now; autonomous moves move over in week 2-3,
+  // then the EZ chassis above is removed.
+  reaper::Drive drivetrain{DRIVE_LEFT_PORTS, DRIVE_RIGHT_PORTS};
 
   RobotHardware() = default;
   RobotHardware(const RobotHardware&) = delete;

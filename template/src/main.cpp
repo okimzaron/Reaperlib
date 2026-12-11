@@ -14,7 +14,7 @@ void test_auton_release_robot(bool cancelled) {
   autotune::cancel();  // [Reaper] puts the old PID constants back if a tune was cut short; does nothing otherwise
   if (cancelled) lift::hold_current();
   roller::stop();
-  ez::as::auton_selector.selection_lock(false);
+  reaper::routes::running_set(false);
   chassis.pid_targets_reset();
   chassis.drive_mode_set(ez::DISABLE, true);
   chassis.drive_set(0, 0);
@@ -83,12 +83,12 @@ void vmp_drive_speed_limit() {
                                                : 127;
   if (cap < 127) {
     if (!limited) {
-      saved_cap = chassis.opcontrol_speed_max_get();
+      saved_cap = robot.drivetrain.driver_speed_max();
       limited = true;
     }
-    chassis.opcontrol_speed_max_set(std::min(cap, saved_cap));
+    robot.drivetrain.driver_speed_max_set(std::min(cap, saved_cap));
   } else if (limited) {
-    chassis.opcontrol_speed_max_set(saved_cap);
+    robot.drivetrain.driver_speed_max_set(saved_cap);
     limited = false;
   }
 }
@@ -98,24 +98,17 @@ void vmp_drive_speed_limit() {
 // Competition entry points
 // ---------------------------------------------------------------------------------------------------------
 void initialize() {
-  register_routes();
-
-  // Restore the route saved on the SD card. 
-  ez::as::auton_selector_initialize();
-  ez::as::auton_selector.selected_auton_print();
+  register_routes();  // boots on Match 01: pick the route on the brain before each match
 
   motor_monitor::start();
-  ez::as::auton_selector.dashboard_configure(team_theme::LOGO, motor_monitor::snapshot);  // name/logo/colors: team_theme.hpp
-  ez::as::auton_selector.ui_initialize();
+  reaper::dashboard.dashboard_configure(team_theme::LOGO, motor_monitor::snapshot);  // name/logo/colors: team_theme.hpp
+  reaper::dashboard.ui_initialize();
   reaper_splash::start();  // complete swing/strike/shatter in 3 s during calibration
   robot.configure_devices();
   printf("[Reaper] Reaper %s (EZ-Template %s) initializing...\n", REAPER_VERSION_STRING,
          EZ_TEMPLATE_VERSION_STRING);
   lift::initialize();
 
-  RobotControls::apply(chassis);  // curve + PID tuner buttons from robot_controls.hpp
-  chassis.opcontrol_drive_activebrake_set(0.0);
-  chassis.opcontrol_curve_default_set(0.0, 0.0);
   default_constants();
 
   chassis.initialize(false);  // false = skip EZ's IMU loading bar (the Reaper splash replaces it)
@@ -141,7 +134,7 @@ void disabled() {
   test_auton_end();  // a manual run must never outlive the robot being disabled
   lift::disable();
   roller::stop();
-  ez::as::auton_selector.selection_lock(false);
+  reaper::routes::running_set(false);
 }
 
 void competition_initialize() {}
@@ -158,12 +151,13 @@ void autonomous() {
 
   // Pose resets automatically 
   roller::stop();
-  ez::as::auton_selector.selected_auton_call();
+  reaper::routes::run_selected();
   roller::stop();
 }
 
 void opcontrol() {
-  chassis.drive_brake_set(MOTOR_BRAKE_COAST);
+  chassis.drive_mode_set(ez::DISABLE, true);  // EZ only runs autonomous moves now; driving is Reaper's
+  robot.drivetrain.brake_set(MOTOR_BRAKE_COAST);
   lift::enable();
 
   while (true) {
@@ -182,7 +176,7 @@ void opcontrol() {
     // Every button below comes from include/robot_controls.hpp -- change bindings there, not here.
     using C = RobotControls;
     vmp_drive_speed_limit();
-    C::drive(chassis);
+    C::drive(robot.drivetrain);
 
     lift::driver_update(C::held(C::LIFT_UP), C::held(C::LIFT_DOWN), C::pressed(C::LIFT_RETURN));
 

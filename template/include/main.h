@@ -26,6 +26,12 @@
 #include "api.h"
 
 #include "Reaper-Template/api.hpp"
+#include "reaper/units.hpp"
+#include "reaper/pid.hpp"
+#include "reaper/piston.hpp"
+#include "reaper/drive.hpp"
+#include "reaper/routes.hpp"
+#include "reaper/dashboard.hpp"
 #include "Reaper-Template/controller_ui.hpp"
 #include "Reaper-Template/autotune.hpp"
 #include "Reaper-Template/alliance.hpp"

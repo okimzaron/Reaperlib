@@ -2,7 +2,7 @@
 
 #include "main.h"
 #include "Reaper-Template/lift.hpp"
-#include "Reaper-Template/piston_group.hpp"
+#include "reaper/piston.hpp"
 #include <memory>
 #include <atomic>
 
