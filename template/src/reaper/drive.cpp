@@ -4,20 +4,128 @@
 #include <algorithm>
 #include <cmath>
 
+#include "reaper/lock.hpp"
+
 namespace reaper {
 
 namespace {
+using Hold = KillSafeGuard<pros::Mutex>;
+constexpr double PI = 3.14159265358979323846;
+constexpr double DEG = PI / 180.0;
+
+
 std::vector<pros::Motor> make_motors(const std::vector<int>& ports) {
   std::vector<pros::Motor> motors;
   for (int port : ports)
     if (port != 0) motors.emplace_back(static_cast<std::int8_t>(port));
   return motors;
 }
+
+bool usable(double v) { return std::isfinite(v); }  // PROS reports a failed read as infinity
+
+int index(Move m) { return static_cast<int>(m); }
 }  // namespace
 
-Drive::Drive(const std::vector<int>& left_ports, const std::vector<int>& right_ports)
-    : left_(make_motors(left_ports)), right_(make_motors(right_ports)) {}
+// ---------------------------------------------------------------------------------------------------------
+// Tracking wheel
+// ---------------------------------------------------------------------------------------------------------
+Tracker::Tracker(Type type, int smart_port, std::array<int, 2> adi, double diameter, double offset, double ratio)
+    : inches_per_degree_(PI * diameter / 360.0 * ratio), offset_(std::fabs(offset)) {
+  switch (type) {
+    case Type::Rotation:
+      rotation_ = std::make_unique<pros::Rotation>(static_cast<std::int8_t>(smart_port));
+      break;
+    case Type::ExpanderADI:
+      encoder_ = std::make_unique<pros::adi::Encoder>(
+          pros::adi::ext_adi_port_tuple_t{static_cast<std::uint8_t>(smart_port), static_cast<std::uint8_t>(adi[0]),
+                                          static_cast<std::uint8_t>(adi[1])});
+      break;
+    case Type::ADI:
+    default:
+      encoder_ = std::make_unique<pros::adi::Encoder>(static_cast<std::uint8_t>(adi[0]),
+                                                      static_cast<std::uint8_t>(adi[1]));
+      break;
+  }
+}
 
+double Tracker::inches() {
+  if (rotation_) {
+    const std::int32_t centideg = rotation_->get_position();
+    return centideg == PROS_ERR ? NAN : centideg / 100.0 * inches_per_degree_;
+  }
+  if (encoder_) {
+    const std::int32_t deg = encoder_->get_value();
+    return deg == PROS_ERR ? NAN : deg * inches_per_degree_;
+  }
+  return NAN;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Start-up
+// ---------------------------------------------------------------------------------------------------------
+Drive::Drive(const std::vector<int>& left_ports, const std::vector<int>& right_ports,
+             const std::vector<int>& imu_ports, double wheel_diameter, double wheel_rpm, double track_width)
+    : left_(make_motors(left_ports)),
+      right_(make_motors(right_ports)),
+      wheel_diameter_(wheel_diameter),
+      wheel_rpm_(wheel_rpm),
+      track_width_(track_width > 0 ? track_width : 0) {
+  for (int port : imu_ports)
+    if (port != 0) imus_.push_back(std::make_unique<pros::Imu>(static_cast<std::int8_t>(port)));
+  imu_offset_.assign(imus_.size(), 0.0);
+  imu_raw_.assign(imus_.size(), NAN);
+}
+
+void Drive::trackers_set(Tracker* left, Tracker* right) {
+  left_tracker_ = left;
+  right_tracker_ = right;
+}
+
+bool Drive::initialize() {
+  if (task_) return imu_ok_;
+
+  // Motor degrees -> inches. The cartridge says how fast the motor shaft spins; wheel_rpm says the wheel.
+  auto ratios = [this](std::vector<pros::Motor>& motors) {
+    std::vector<double> out;
+    for (auto& m : motors) {
+      m.set_encoder_units(pros::E_MOTOR_ENCODER_DEGREES);
+      const auto gear = m.get_gearing();
+      const double cartridge = gear == pros::MotorGears::red ? 100 : gear == pros::MotorGears::green ? 200 : 600;
+      out.push_back(wheel_rpm_ / cartridge * PI * wheel_diameter_ / 360.0);
+    }
+    return out;
+  };
+  left_ratio_ = ratios(left_);
+  right_ratio_ = ratios(right_);
+
+  // Calibrate every IMU at once, then start at heading 0.
+  for (auto& imu : imus_) imu->reset(false);
+  const std::uint32_t begun = pros::millis();
+  pros::delay(100);  // the "calibrating" flag takes a moment to come on
+  auto calibrating = [this] {
+    for (auto& imu : imus_)
+      if (imu->is_calibrating()) return true;
+    return false;
+  };
+  while (calibrating() && pros::millis() - begun < drive_settings::IMU_CALIBRATE_MS) pros::delay(LOOP_MS);
+  for (std::size_t i = 0; i < imus_.size(); ++i) {
+    const double raw = imus_[i]->get_rotation();
+    if (usable(raw) && !imus_[i]->is_calibrating()) {
+      imu_raw_[i] = raw;
+      imu_offset_[i] = -raw;
+      if (imu_active_ < 0) imu_active_ = static_cast<int>(i);
+    }
+  }
+  imu_ok_ = imu_active_ >= 0;
+
+  task_ = std::make_unique<pros::Task>([this] { loop(); }, TASK_PRIORITY_DEFAULT + 1, TASK_STACK_DEPTH_DEFAULT,
+                                       "Reaper Drive");
+  return imu_ok_;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Driver control
+// ---------------------------------------------------------------------------------------------------------
 double Drive::shape(double stick, const DriverConfig& c) {
   const double size = std::fabs(stick);
   if (size < c.deadband || size == 0) return 0;
@@ -69,6 +177,9 @@ void Drive::driver(pros::Controller& controller, const DriverConfig& c) {
 
 void Drive::driver_speed_max_set(int max) { speed_max_ = std::clamp(max, 0, 127); }
 
+// ---------------------------------------------------------------------------------------------------------
+// Motors
+// ---------------------------------------------------------------------------------------------------------
 void Drive::set(double left, double right) {
   const auto l = static_cast<std::int32_t>(std::lround(std::clamp(left, -127.0, 127.0)));
   const auto r = static_cast<std::int32_t>(std::lround(std::clamp(right, -127.0, 127.0)));
@@ -81,5 +192,374 @@ void Drive::brake_set(pros::motor_brake_mode_e_t mode) {
   for (auto& m : left_) m.set_brake_mode(mode);
   for (auto& m : right_) m.set_brake_mode(mode);
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Sensors and odometry
+// ---------------------------------------------------------------------------------------------------------
+double Drive::side_inches(std::vector<pros::Motor>& motors, const std::vector<double>& ratio) {
+  double sum = 0;
+  int n = 0;
+  for (std::size_t i = 0; i < motors.size() && i < ratio.size(); ++i) {
+    const double deg = motors[i].get_position();
+    if (!usable(deg)) continue;
+    sum += deg * ratio[i];
+    ++n;
+  }
+  return n ? sum / n : NAN;
+}
+
+void Drive::loop() {
+  std::uint32_t wake = pros::millis();
+  while (true) {
+    step();
+    pros::Task::delay_until(&wake, LOOP_MS);
+  }
+}
+
+void Drive::step() {
+  // 1. Read every device (outside the lock: device calls can block).
+  const bool trackers = left_tracker_ || right_tracker_;
+  double l = trackers ? (left_tracker_ ? left_tracker_->inches() : NAN) : side_inches(left_, left_ratio_);
+  double r = trackers ? (right_tracker_ ? right_tracker_->inches() : NAN) : side_inches(right_, right_ratio_);
+  std::vector<double> raws(imus_.size(), NAN);
+  for (std::size_t i = 0; i < imus_.size(); ++i) raws[i] = imus_[i]->get_rotation();
+  const double lrpm = left_.empty() ? 0 : left_.front().get_actual_velocity();
+  const double rrpm = right_.empty() ? 0 : right_.front().get_actual_velocity();
+  double volts = 0;
+  if (battery_on_) volts = pros::c::battery_get_voltage() / 1000.0;
+
+  bool write = false;
+  double write_left = 0, write_right = 0;
+  {
+    Hold lock(lock_);
+
+    // 2. Heading: the active IMU, switching to the next working one (without a jump) if it fails.
+    for (std::size_t i = 0; i < raws.size(); ++i) imu_raw_[i] = raws[i];
+    if (imu_active_ >= 0 && !usable(raws[imu_active_])) {
+      const int failed = imu_active_;
+      imu_active_ = -1;
+      for (std::size_t i = 0; i < raws.size(); ++i)
+        if (static_cast<int>(i) != failed && usable(raws[i])) {
+          imu_active_ = static_cast<int>(i);
+          imu_offset_[i] = last_heading_ - raws[i];
+          break;
+        }
+    }
+
+    // Each side's sideways position. Without a tracker on a side, that side's motors stand in.
+    const double xl = left_tracker_ ? -left_tracker_->offset() : -track_width_ / 2;
+    const double xr = right_tracker_ ? right_tracker_->offset() : track_width_ / 2;
+    if (!usable(l)) l = last_left_;
+    if (!usable(r)) r = last_right_;
+    if (!have_last_) {
+      last_left_ = l;
+      last_right_ = r;
+      have_last_ = true;
+    }
+    const double dl = l - last_left_, dr = r - last_right_;
+    last_left_ = l;
+    last_right_ = r;
+    left_in_ = l;
+    right_in_ = r;
+    left_rpm_ = lrpm;
+    right_rpm_ = rrpm;
+
+    double heading = last_heading_;
+    if (imu_active_ >= 0) {
+      imu_heading_ = raws[imu_active_] + imu_offset_[imu_active_];
+      heading = imu_heading_;
+    } else {
+      imu_heading_ = NAN;
+      if (xr - xl > 0.1) {
+        wheel_heading_ += (dl - dr) / (xr - xl) / DEG;
+        heading = wheel_heading_;
+      }
+    }
+    const double dtheta = (heading - last_heading_) * DEG;
+
+    // 3. Centre arc -> chord -> field X/Y.
+    const bool use_l = !trackers || left_tracker_, use_r = !trackers || right_tracker_;
+    double arc = 0;
+    int n = 0;
+    if (use_l) { arc += dl + xl * dtheta; ++n; }
+    if (use_r) { arc += dr + xr * dtheta; ++n; }
+    arc = n ? arc / n : 0;
+    const double chord = std::fabs(dtheta) < 1e-9 ? arc : 2 * std::sin(dtheta / 2) * arc / dtheta;
+    const double mid = (last_heading_ * DEG) + dtheta / 2;
+    const double dx = chord * std::sin(mid), dy = chord * std::cos(mid);
+    pose_.x += dx;
+    pose_.y += dy;
+    pose_.theta = heading;
+    motion_x_ += dx;
+    motion_y_ += dy;
+    travel_ += arc;
+    last_heading_ = heading;
+
+    if (battery_on_ && volts > 5.0)
+      battery_volts_ = battery_volts_ <= 0.0 ? volts : battery_volts_ + (volts - battery_volts_) * 0.01;
+
+    // 4. The current move. Its output is copied out here so the motors get one consistent pair.
+    motion_step();
+    write = out_pending_;
+    write_left = out_left_;
+    write_right = out_right_;
+    if (m_.mode == Mode::Idle) out_pending_ = false;  // a finished move sends its zero once
+  }
+
+  // 5. Motors (outside the lock: device calls can block).
+  if (write) set(write_left, write_right);
+}
+
+bool Drive::motor_travel(double& left, double& right) {
+  const double l = side_inches(left_, left_ratio_), r = side_inches(right_, right_ratio_);
+  if (!usable(l) || !usable(r)) return false;
+  left = l;
+  right = r;
+  return true;
+}
+
+double Drive::heading() { Hold lock(lock_); return pose_.theta; }
+double Drive::imu_heading() { Hold lock(lock_); return imu_heading_; }
+double Drive::left_inches() { Hold lock(lock_); return left_in_; }
+double Drive::right_inches() { Hold lock(lock_); return right_in_; }
+double Drive::left_rpm() { Hold lock(lock_); return left_rpm_; }
+double Drive::right_rpm() { Hold lock(lock_); return right_rpm_; }
+
+Pose Drive::pose() { Hold lock(lock_); return pose_; }
+
+void Drive::pose_set(Pose p) {
+  if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.theta)) return;
+  Hold lock(lock_);
+  pose_ = p;
+  for (std::size_t i = 0; i < imus_.size(); ++i)
+    if (usable(imu_raw_[i])) imu_offset_[i] = p.theta - imu_raw_[i];
+  wheel_heading_ = last_heading_ = heading_target_ = p.theta;
+  ++epoch_;
+}
+
+Drive::Sample Drive::sample() {
+  Hold lock(lock_);
+  return {pose_, motion_x_, motion_y_, epoch_, pros::millis(), task_ != nullptr && have_last_};
+}
+
+bool Drive::correct(std::uint32_t epoch, double dx, double dy, bool recenter) {
+  if (!std::isfinite(dx) || !std::isfinite(dy)) return false;
+  Hold lock(lock_);
+  if (epoch != epoch_) return false;
+  pose_.x += dx;
+  pose_.y += dy;
+  epoch_ = epoch + (recenter ? 1u : 0u);
+  return true;
+}
+
+double Drive::heading_target() { Hold lock(lock_); return heading_target_; }
+void Drive::heading_target_set(double degrees) {
+  if (!std::isfinite(degrees)) return;
+  Hold lock(lock_);
+  heading_target_ = degrees;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Tuning
+// ---------------------------------------------------------------------------------------------------------
+void Drive::gains_set(Move move, PID::Gains g) { Hold lock(lock_); pid_[index(move)].gains_set(g); }
+PID::Gains Drive::gains(Move move) { Hold lock(lock_); return pid_[index(move)].gains(); }
+void Drive::exit_set(Move move, Exit e) { Hold lock(lock_); exit_[index(move)] = e; }
+Exit Drive::exit(Move move) { Hold lock(lock_); return exit_[index(move)]; }
+void Drive::slew_set(double power_per_loop) { Hold lock(lock_); slew_ = std::max(0.0, power_per_loop); }
+
+void Drive::feedforward_set(double ks_drive, double ks_turn) {
+  Hold lock(lock_);
+  ks_drive_ = std::isfinite(ks_drive) ? std::clamp(ks_drive, 0.0, 60.0) : 0.0;
+  ks_turn_ = std::isfinite(ks_turn) ? std::clamp(ks_turn, 0.0, 60.0) : 0.0;
+}
+
+void Drive::battery_compensation_set(bool on, double nominal_volts) {
+  Hold lock(lock_);
+  battery_on_ = on;
+  nominal_volts_ = std::isfinite(nominal_volts) && nominal_volts > 6.0 && nominal_volts < 14.0 ? nominal_volts : 12.0;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Moves
+// ---------------------------------------------------------------------------------------------------------
+void Drive::begin(Mode mode, double target, int speed, int timeout_ms) {
+  // Called inside a critical section.
+  m_ = Motion{};
+  m_.mode = mode;
+  m_.target = target;
+  m_.start = mode == Mode::Drive ? travel_ : pose_.theta;
+  m_.speed = std::clamp(speed, 0, 127);
+  m_.timeout_ms = std::max(0, timeout_ms);
+  m_.started = pros::millis();
+  m_.by_travel = mode == Mode::Drive;
+  m_.last_error = target - m_.start;
+  for (auto& pid : pid_) pid.reset();
+  last_end_ = Ended::Running;
+}
+
+void Drive::move_drive(double inches, int speed, int timeout_ms, bool hold_heading) {
+  if (!std::isfinite(inches)) return;
+  Hold lock(lock_);
+  begin(Mode::Drive, travel_ + inches, speed, timeout_ms);
+  m_.hold_heading = hold_heading;
+}
+
+void Drive::move_turn_to(double heading, int speed, int timeout_ms) {
+  if (!std::isfinite(heading)) return;
+  Hold lock(lock_);
+  const double target = pose_.theta + std::remainder(heading - pose_.theta, 360.0);  // shortest way round
+  begin(Mode::Turn, target, speed, timeout_ms);
+  heading_target_ = target;
+}
+
+void Drive::move_turn_by(double degrees, int speed, int timeout_ms) {
+  if (!std::isfinite(degrees)) return;
+  Hold lock(lock_);
+  const double target = heading_target_ + degrees;
+  begin(Mode::Turn, target, speed, timeout_ms);
+  heading_target_ = target;
+}
+
+void Drive::move_swing(Swing side, double heading, int speed, int timeout_ms) {
+  if (!std::isfinite(heading)) return;
+  Hold lock(lock_);
+  const double target = pose_.theta + std::remainder(heading - pose_.theta, 360.0);
+  begin(Mode::Swing, target, speed, timeout_ms);
+  m_.side = side;
+  heading_target_ = target;
+}
+
+void Drive::move_raw(double left, double right) {
+  Hold lock(lock_);
+  begin(Mode::Raw, 0, 127, 0);
+  m_.raw_left = left;
+  m_.raw_right = right;
+}
+
+double Drive::auto_output(double out, double ks, double cap) {
+  if (ks > 0.0 && std::isfinite(out) && std::fabs(out) >= drive_settings::KS_MIN_OUTPUT) {
+    const double size = std::fabs(out);
+    out = std::copysign(std::min(size + ks, std::max(size, cap)), out);
+  }
+  if (battery_on_ && battery_volts_ > 5.0 && battery_volts_ < nominal_volts_)
+    out *= std::min(nominal_volts_ / battery_volts_, drive_settings::MAX_BATTERY_BOOST);
+  return out;
+}
+
+void Drive::motion_step() {
+  // Called inside a critical section, once per loop.
+  if (m_.mode == Mode::Idle) return;
+  if (m_.mode == Mode::Raw) {
+    out_left_ = m_.raw_left;
+    out_right_ = m_.raw_right;
+    out_pending_ = true;
+    return;
+  }
+
+  double error = 0, left = 0, right = 0;
+  Exit e;
+  double stall_step = drive_settings::STALL_DEGREES;
+  if (m_.mode == Mode::Drive) {
+    e = exit_[index(Move::Drive)];
+    stall_step = drive_settings::STALL_INCHES;
+    error = m_.target - travel_;
+    double cap = m_.speed;
+    if (slew_ > 0) {
+      m_.ramp = std::min(m_.speed, m_.ramp + slew_);
+      cap = m_.ramp;
+    }
+    const double d = std::clamp(pid_[index(Move::Drive)].update(error), -cap, cap);
+    const double h = m_.hold_heading
+                         ? pid_[index(Move::Heading)].update(std::remainder(heading_target_ - pose_.theta, 360.0))
+                         : 0;
+    left = auto_output(d, ks_drive_, m_.speed) + h;
+    right = auto_output(d, ks_drive_, m_.speed) - h;
+  } else {
+    const bool swing = m_.mode == Mode::Swing;
+    e = exit_[index(swing ? Move::Swing : Move::Turn)];
+    error = m_.target - pose_.theta;
+    const double t = std::clamp(pid_[index(swing ? Move::Swing : Move::Turn)].update(error), -m_.speed, m_.speed);
+    const double out = auto_output(t, ks_turn_, m_.speed);
+    if (!swing) {
+      left = out;
+      right = -out;
+    } else if (m_.side == Swing::Left) {
+      left = out;
+    } else {
+      right = -out;
+    }
+  }
+  const double biggest = std::max(std::fabs(left), std::fabs(right));
+  if (biggest > 127) {
+    left *= 127 / biggest;
+    right *= 127 / biggest;
+  }
+  out_left_ = left;
+  out_right_ = right;
+  out_pending_ = true;
+
+  // Exit checks.
+  const double size = std::fabs(error);
+  const int elapsed = static_cast<int>(pros::millis() - m_.started);
+  auto window = [&](double limit, int needed, int& timer) {
+    if (limit <= 0 || needed <= 0) return false;
+    timer = size < limit ? timer + LOOP_MS : 0;
+    return timer >= needed;
+  };
+  if (window(e.small_error, e.small_ms, m_.small_ms)) return finish(Ended::Small);
+  if (window(e.big_error, e.big_ms, m_.big_ms)) return finish(Ended::Big);
+  if (e.stall_ms > 0 && elapsed > drive_settings::STALL_GRACE_MS) {
+    m_.stall_ms = std::fabs(error - m_.last_error) < stall_step ? m_.stall_ms + LOOP_MS : 0;
+    if (m_.stall_ms >= e.stall_ms) return finish(Ended::Stall);
+  }
+  m_.last_error = error;
+  const int limit = m_.timeout_ms > 0 ? m_.timeout_ms : e.timeout_ms;
+  if (limit > 0 && elapsed >= limit) return finish(Ended::Timeout);
+}
+
+void Drive::finish(Ended why) {
+  // Called inside a critical section.
+  m_.mode = Mode::Idle;
+  last_end_ = why;
+  out_left_ = out_right_ = 0;
+  out_pending_ = true;
+}
+
+Ended Drive::wait() {
+  while (moving()) pros::delay(LOOP_MS);
+  return last_end();
+}
+
+bool Drive::wait_until(double target) {
+  const double goal = std::fabs(target);
+  while (moving()) {
+    if (progress() >= goal) return true;
+    pros::delay(LOOP_MS);
+  }
+  return progress() >= goal;
+}
+
+double Drive::progress() {
+  Hold lock(lock_);
+  const double done = (m_.by_travel ? travel_ : pose_.theta) - m_.start;
+  return m_.target >= m_.start ? done : -done;
+}
+
+bool Drive::moving() { Hold lock(lock_); return m_.mode != Mode::Idle; }
+
+void Drive::cancel() {
+  {
+    Hold lock(lock_);
+    if (m_.mode != Mode::Idle) finish(Ended::Cancelled);
+    // The drive task may already be holding this loop's output; make its next write a zero, so a stale
+    // power can never be the last thing the motors hear.
+    out_left_ = out_right_ = 0;
+    out_pending_ = true;
+  }
+  stop();
+}
+
+Ended Drive::last_end() { Hold lock(lock_); return last_end_; }
 
 }  // namespace reaper

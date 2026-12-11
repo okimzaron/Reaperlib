@@ -8,7 +8,7 @@
 #include <vector>
 #include "Reaper-Template/rw_mcl.hpp"
 #include "Reaper-Template/rw_utils.hpp"
-#include "Reaper-Template/drive/drive.hpp"
+#include "reaper/drive.hpp"
 
 // ============================================================================================================
 // 1. SETTINGS (yours to edit)
@@ -19,6 +19,10 @@
 // ============================================================================================================
 // 2. WHAT YOU CALL
 // ============================================================================================================
+namespace reaper {
+class Drive;
+}
+
 namespace localization {
 
 // ---- Field map types (fill them in in include/field_map.hpp) ----
@@ -92,8 +96,8 @@ struct Diagnostics {
 };
 
 // Call once, after chassis.initialize(). Port 0 disables a distance sensor.
-bool start(ez::Drive& chassis, const Config& config);
-// Reset the actual EZ pose. Filter automatically recenters on the next sample.
+bool start(reaper::Drive& chassis, const Config& config);
+// Reset the odometry pose. Filter automatically recenters on the next sample.
 void set_pose(Pose pose);
 Pose getPose();
 Diagnostics diagnostics();
@@ -129,8 +133,7 @@ enum class ResetResult {
 };
 // [Reaper] Contact reset: snap odometry to a known contact pose (field_map.hpp) while the robot is pressed
 // against that element. Call it after pushing in, e.g. with the aligner on a goal or at a match loader:
-//   chassis.pid_drive_set(10_in, 60);
-//   chassis.pid_wait();
+//   drive(10_in, 60);
 //   localization::contact_reset(field_map::GOAL_1);
 // The hit makes the robot, and a sprung tracking wheel, bounce. So it first waits (up to settle_ms) for the
 // drive to stop and the IMU to go quiet, then resets. Any drift or bounced counts before that are wiped out.

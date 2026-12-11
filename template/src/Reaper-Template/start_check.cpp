@@ -8,7 +8,7 @@
 
 #include "main.h"
 #include "Reaper-Template/alliance.hpp"
-#include "Reaper-Template/lock.hpp"
+#include "reaper/lock.hpp"
 #include "pros/distance.h"
 
 namespace start_check {
@@ -17,7 +17,7 @@ namespace fs = settings;
 
 localization::Config config;
 pros::task_t worker = nullptr;
-ez::Lock<pros::Mutex> mutex;
+reaper::Lock<pros::Mutex> mutex;
 Status latest;
 
 // Median of the last few readings per sensor: one bad reading can't move the result.
@@ -68,7 +68,7 @@ bool same_pose(const Pose& a, const Pose& b) {
 }
 
 bool drive_still() {
-  return std::abs(chassis.drive_velocity_left()) < 5 && std::abs(chassis.drive_velocity_right()) < 5;
+  return std::abs(chassis.left_rpm()) < 5 && std::abs(chassis.right_rpm()) < 5;
 }
 
 void controller_lines(const Status& s, char (&l)[3][16]) {
@@ -140,7 +140,7 @@ void run(void*) {
       }
       if (s.state != State::Placed) placed = false;
       {
-        ez::KillSafeGuard<pros::Mutex> guard(mutex);
+        reaper::KillSafeGuard<pros::Mutex> guard(mutex);
         latest = s;
       }
 
@@ -177,7 +177,7 @@ bool start(const localization::Config& requested) {
 }
 
 Status status() {
-  ez::KillSafeGuard<pros::Mutex> guard(mutex);
+  reaper::KillSafeGuard<pros::Mutex> guard(mutex);
   return latest;
 }
 
@@ -206,7 +206,7 @@ void describe(const Status& s, char* out, unsigned size) {
 void apply_at_auton_start() {
   Pose expected;
   if (!route_start(expected)) {
-    chassis.odom_xyt_set(0.0, 0.0, 0.0);
+    chassis.pose_set({0.0, 0.0, 0.0});
     return;
   }
   Pose use = expected;
@@ -226,10 +226,10 @@ void apply_at_auton_start() {
   } else if (fs::ENABLED && fresh && s.state == State::CantSee) {
     printf("[Start] the sensors couldn't confirm the placement; using the route's start pose\n");
   }
-  chassis.odom_xyt_set(use.x, use.y, use.theta);
+  chassis.pose_set({use.x, use.y, use.theta});
   // The first straight drive holds the heading the route meant, so a robot placed a little crooked
   // straightens out instead of carrying the error.
-  chassis.headingPID.target_set(expected.theta);
+  chassis.heading_target_set(expected.theta);
 }
 
 }  // namespace start_check

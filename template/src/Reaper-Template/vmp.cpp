@@ -6,7 +6,7 @@
 #include <cerrno>
 #include <cstdio>
 
-#include "Reaper-Template/lock.hpp"
+#include "reaper/lock.hpp"
 #include "robot_hardware.hpp"
 #include "pros/imu.h"
 #include "pros/rtos.hpp"
@@ -21,7 +21,7 @@ std::array<Monitor, 3> monitors_;  // owned by the observe task after start()
 std::atomic<bool> reset_tilt_{false};
 
 // Guards published_ and warning_. Nothing inside may block (see lock.hpp).
-ez::Lock<pros::Mutex> lock_;
+reaper::Lock<pros::Mutex> lock_;
 std::array<Snapshot, 3> published_;
 Warning warning_;
 
@@ -72,7 +72,7 @@ Warning evaluate(const std::array<Snapshot, 3>& rows, Alert previous) {
 }
 
 void observe(void*) {
-  ez::detail::mark_scheduler_running();
+  reaper::scheduler_started();
   std::uint32_t wake = pros::millis();
   Alert previous = Alert::none;
   while (true) {
@@ -90,7 +90,7 @@ void observe(void*) {
     const Warning w = evaluate(next, previous);
     previous = w.alert;
     {
-      ez::PlainGuard<pros::Mutex> guard(lock_);  // this task is never deleted
+      reaper::PlainGuard<pros::Mutex> guard(lock_);  // this task is never deleted
       published_ = next;
       warning_ = w;
     }
@@ -156,7 +156,7 @@ bool start(const std::array<int, 3>& ports, bool console_csv) {
 std::array<Snapshot, 3> snapshot() {
   std::array<Snapshot, 3> r;
   {
-    ez::KillSafeGuard<pros::Mutex> guard(lock_);
+    reaper::KillSafeGuard<pros::Mutex> guard(lock_);
     r = published_;
   }
   const auto now = pros::millis();
@@ -193,7 +193,7 @@ bool wait_quiet(std::uint32_t timeout_ms) {
 }
 
 bool settle(std::uint32_t timeout_ms) {
-  chassis.pid_wait();  // the PID's exit conditions: the motion is over as far as the encoders/heading know
+  chassis.wait();  // the PID's exit conditions: the motion is over as far as the encoders/heading know
   if (!task_ || (!drive_slot_used(0) && !drive_slot_used(1))) {
     pros::delay(80);  // no chassis IMU to ask: a short fixed pause instead
     return false;
@@ -224,7 +224,7 @@ bool impact_since(std::uint32_t since_ms) {
 }
 
 Warning warning() {
-  ez::KillSafeGuard<pros::Mutex> guard(lock_);
+  reaper::KillSafeGuard<pros::Mutex> guard(lock_);
   return warning_;
 }
 

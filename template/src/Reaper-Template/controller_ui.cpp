@@ -40,7 +40,7 @@ bool override_read(char (&out)[3][16]) {
 
 // Exactly 15 visible columns, padded to erase old longer readings. Never
 // silently truncate a number: values outside the display range show RANGE.
-void line_format(char (&out)[16], int row, const ez::Drive::LocalizationSample& pose,
+void line_format(char (&out)[16], int row, const reaper::Drive::Sample& pose,
                  const lift::Status& lift, const vmp::Warning& warning) {
   char text[80] = {};
   if (row == 1 && warning.alert == vmp::Alert::tipping) {
@@ -48,18 +48,18 @@ void line_format(char (&out)[16], int row, const ez::Drive::LocalizationSample& 
   } else if (row == 1 && warning.alert == vmp::Alert::sway) {
     std::snprintf(text, sizeof(text), "!LIFT SWAY");
   } else if (row == 0) {
-    if (!pose.ready || !std::isfinite(pose.position.x) || !std::isfinite(pose.position.y))
+    if (!pose.ready || !std::isfinite(pose.pose.x) || !std::isfinite(pose.pose.y))
       std::snprintf(text, sizeof(text), "X:--- Y:---");
-    else if (pose.position.x < -999.9 || pose.position.x > 999.9 ||
-             pose.position.y < -999.9 || pose.position.y > 999.9)
+    else if (pose.pose.x < -999.9 || pose.pose.x > 999.9 ||
+             pose.pose.y < -999.9 || pose.pose.y > 999.9)
       std::snprintf(text, sizeof(text), "XY: RANGE");
-    else std::snprintf(text, sizeof(text), "X%6.1f Y%6.1f", pose.position.x, pose.position.y);
+    else std::snprintf(text, sizeof(text), "X%6.1f Y%6.1f", pose.pose.x, pose.pose.y);
   } else if (row == 1) {
-    if (!pose.ready || !std::isfinite(pose.position.theta))
+    if (!pose.ready || !std::isfinite(pose.pose.theta))
       std::snprintf(text, sizeof(text), "H:--- deg");
-    else if (std::abs(pose.position.theta) > 99999.9)
+    else if (std::abs(pose.pose.theta) > 99999.9)
       std::snprintf(text, sizeof(text), "H: RANGE");
-    else std::snprintf(text, sizeof(text), "H:%.1f deg", pose.position.theta);
+    else std::snprintf(text, sizeof(text), "H:%.1f deg", pose.pose.theta);
   } else {
     if (const char* error = lift::startup_message()) std::snprintf(text, sizeof(text), "%s", error);
     else if (lift.mode == lift::Mode::Fault || !std::isfinite(lift.position))
@@ -77,14 +77,14 @@ void run(void*) {
   char last[3][16] = {};
   uint32_t last_sent[3] = {};
   int row = 0;
-  auto pose = chassis.localization_sample();
+  auto pose = chassis.sample();
   auto lift_state = lift::get_status();
   auto warning = vmp::warning();
   vmp::Alert last_alert = vmp::Alert::none;
   while (true) {
     if (master.is_connected() == 1) {
       if (row == 0) {
-        pose = chassis.localization_sample(); // coherent locked pose snapshot
+        pose = chassis.sample();  // one consistent pose snapshot
         lift_state = lift::get_status();
       }
       warning = vmp::warning();  // every pass, so a tip warning shows within ~100 ms
@@ -139,10 +139,8 @@ void rumble(const char* pattern) {
 
 bool start() {
   if (worker) return true;
-  chassis.opcontrol_curve_display_toggle(false);
   worker = pros::c::task_create(run, nullptr, TASK_PRIORITY_DEFAULT,
                                TASK_STACK_DEPTH_DEFAULT, "Controller UI");
-  if (!worker) chassis.opcontrol_curve_display_toggle(true);
   return worker != nullptr;
 }
 }

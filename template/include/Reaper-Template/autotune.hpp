@@ -8,7 +8,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // [Reaper, idea from LightLib and RW-Template] PID auto-tuner.
 
-#include "Reaper-Template/util.hpp"
+#include "reaper/drive.hpp"
 
 namespace autotune {
 
@@ -40,7 +40,7 @@ Result heading(const Options& options = {});
 Result turn(const Options& options = {});
 
 // Defaults: 90 degree swings on `side`, 2 degrees overshoot allowed, kP up to 30.
-Result swing(ez::e_swing side = ez::LEFT_SWING, const Options& options = {});
+Result swing(reaper::Swing side = reaper::Swing::Left, const Options& options = {});
 
 // True while a tune is running.
 bool running();

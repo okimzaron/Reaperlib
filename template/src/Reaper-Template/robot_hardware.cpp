@@ -55,28 +55,19 @@ localization::Config RobotHardware::localization_config() {
   config.field_map = field_map::obstacles();  // include/field_map.hpp
   return config;
 }
-std::unique_ptr<ez::tracking_wheel> RobotHardware::make_tracker(const hardware::TrackerConfig& config) {
+std::unique_ptr<reaper::Tracker> RobotHardware::make_tracker(const hardware::TrackerConfig& config) {
   if (!config.enabled) return nullptr;
-  const std::vector<int> adi{config.adi_ports[0], config.adi_ports[1]};
-  switch (config.type) {
-    case hardware::TrackerType::Rotation:
-      return std::make_unique<ez::tracking_wheel>(config.smart_port, config.wheel_diameter,
-                                                 config.distance_to_center, config.gear_ratio);
-    case hardware::TrackerType::ExpanderADI:
-      return std::make_unique<ez::tracking_wheel>(config.smart_port, adi, config.wheel_diameter,
-                                                 config.distance_to_center, config.gear_ratio);
-    case hardware::TrackerType::ADI:
-      return std::make_unique<ez::tracking_wheel>(adi, config.wheel_diameter,
-                                                 config.distance_to_center, config.gear_ratio);
-  }
-  return nullptr;
+  const auto type = config.type == hardware::TrackerType::Rotation      ? reaper::Tracker::Type::Rotation
+                    : config.type == hardware::TrackerType::ExpanderADI ? reaper::Tracker::Type::ExpanderADI
+                                                                        : reaper::Tracker::Type::ADI;
+  return std::make_unique<reaper::Tracker>(type, config.smart_port, config.adi_ports, config.wheel_diameter,
+                                           config.distance_to_center, config.gear_ratio);
 }
 void RobotHardware::configure_devices() {
   if (configured_) return;
   left_tracker = make_tracker(LEFT_TRACKER);
   right_tracker = make_tracker(RIGHT_TRACKER);
-  if (left_tracker) chassis.odom_tracker_left_set(left_tracker.get());
-  if (right_tracker) chassis.odom_tracker_right_set(right_tracker.get());
+  chassis.trackers_set(left_tracker.get(), right_tracker.get());
   roller::initialize({ROLLER_MOTOR_PORT, ROLLER_OPTICAL_PORT, ROLLER_POWER});
   if (CLAW_PISTON_PORT != 0)  // [Reaper] reversed = extending opens, so set(true) always means closed
     claw_piston = std::make_unique<reaper::Piston>(CLAW_PISTON_PORT, CLAW_PISTON_EXPANDER, !CLAW_PISTON_EXTENDED_CLOSES);

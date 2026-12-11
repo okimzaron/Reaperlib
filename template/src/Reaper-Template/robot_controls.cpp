@@ -41,7 +41,7 @@ bool RobotControls::pressed(Button button) {
   return button != btn::NONE && master.get_digital_new_press(button) == 1;
 }
 
-void RobotControls::drive(reaper::Drive& drivetrain) {
+void RobotControls::drive(reaper::Drive& drive_base) {
   static constexpr reaper::DriverConfig config{DRIVE_STYLE, DRIVE_DEADBAND, DRIVE_MIN_OUTPUT, DRIVE_CURVE};
-  drivetrain.driver(master, config);
+  drive_base.driver(master, config);
 }

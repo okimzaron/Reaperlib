@@ -91,6 +91,4 @@ constexpr Time   operator""_s(unsigned long long v)   { return {double(v) * 1000
 // literals convert on the way in, so 2_ft is stored as 24 inches. Different structs can't be added or
 // passed for each other, which is the whole point. There's no generic dimension maths (no inches per
 // second types): Reaper never needs it, and leaving it out keeps this file readable.
-//
-// Week-1 note (Reaper 2 build): the literals live in reaper::literals and are only switched on inside the
-// new core. EZ-Template's own _in / _deg are still used by routes until the new motion lands.
+// main.h switches the literals on everywhere with `using namespace reaper::literals;`.

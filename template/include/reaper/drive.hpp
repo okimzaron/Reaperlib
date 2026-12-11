@@ -1,21 +1,51 @@
 #pragma once
 
-// [Reaper] The drivetrain: its motors and driver control. Autonomous moves join it in week 2.
+// [Reaper] The drivetrain: motors, IMU, tracking wheels, odometry, driver control and autonomous moves.
+#include <array>
+#include <cstdint>
+#include <memory>
 #include <vector>
 
+#include "pros/adi.hpp"
+#include "pros/imu.hpp"
 #include "pros/misc.hpp"
 #include "pros/motors.hpp"
+#include "pros/rotation.hpp"
+#include "pros/rtos.hpp"
+#include "reaper/lock.hpp"
+#include "reaper/pid.hpp"
 
 // ============================================================================================================
 // 1. SETTINGS
 // ============================================================================================================
-// Ports come from robot_hardware.hpp, sticks and curve from robot_controls.hpp. Nothing to edit here.
+// Ports and sizes come from robot_hardware.hpp, sticks from robot_controls.hpp, gains and exit conditions
+// from default_constants() in autons.cpp. These are the few fixed numbers underneath.
+namespace reaper {
+inline constexpr int LOOP_MS = 10;  // every Reaper loop runs on this; PID gains assume it
+namespace drive_settings {
+inline constexpr int IMU_CALIBRATE_MS = 3000;   // give up on an IMU that hasn't finished calibrating by then
+inline constexpr int STALL_GRACE_MS = 250;      // a move can't count as stalled this early (it's still starting)
+inline constexpr double STALL_INCHES = 0.01;    // less progress than this per loop counts as not moving
+inline constexpr double STALL_DEGREES = 0.05;
+inline constexpr double KS_MIN_OUTPUT = 1.0;    // below this a move is holding, so no kS is added
+inline constexpr double MAX_BATTERY_BOOST = 1.25;
+}  // namespace drive_settings
+}  // namespace reaper
 
 // ============================================================================================================
 // 2. WHAT YOU CALL
 // ============================================================================================================
+// Routes normally use the verbs in route_verbs.hpp (drive, turn_to, swing_left, ...). This is what they call.
 namespace reaper {
 
+// Field position: inches from the field centre (+X right, +Y away from the audience), heading in degrees
+// clockwise from +Y. theta keeps counting past 360 (it isn't wrapped).
+struct Pose {
+  double x = 0, y = 0, theta = 0;
+};
+
+enum class Move { Drive, Heading, Turn, Swing };  // which PID / exit setting
+enum class Swing { Left, Right };                 // Left = left side drives, pivoting on the right wheels
 enum class DriveStyle {
   SplitArcade,          // left stick forward/back, right stick turn
   SingleArcade,         // left stick does both
@@ -26,40 +56,173 @@ enum class DriveStyle {
 
 struct DriverConfig {
   DriveStyle style = DriveStyle::SplitArcade;
-  int deadband = 3;      // stick values below this (0-127) count as centred
-  int min_output = 0;    // smallest power once past the deadband (0-126); full stick is always 127
-  double curve = 0.0;    // 0 = straight line, 1 = strongest curve (finer control near the centre)
+  int deadband = 3;    // stick values below this (0-127) count as centred
+  int min_output = 0;  // smallest power once past the deadband (0-126); full stick is always 127
+  double curve = 0.0;  // 0 = straight line, 1 = strongest curve (finer control near the centre)
+};
+
+// When a move counts as finished. Errors are inches (drive) or degrees (turn, swing). 0 turns a check off.
+struct Exit {
+  double small_error = 0;
+  int small_ms = 0;    // within small_error for this long: done (the precise finish)
+  double big_error = 0;
+  int big_ms = 0;      // within big_error for this long: done (good enough, stop waiting)
+  int stall_ms = 0;    // no progress for this long: done (pushing on something)
+  int timeout_ms = 0;  // hard cap for every move of this kind. A move's own timeout replaces it
+};
+
+enum class Ended { None, Running, Small, Big, Stall, Timeout, Cancelled };
+
+class Tracker {  // one tracking wheel
+ public:
+  enum class Type { Rotation, ADI, ExpanderADI };
+  // offset: inches from the turning centre, sideways. ratio: wheel turns per sensor turn; negative reverses.
+  Tracker(Type type, int smart_port, std::array<int, 2> adi_ports, double diameter, double offset, double ratio);
+  double inches();  // total travel since boot
+  double offset() const { return offset_; }
+
+ private:
+  std::unique_ptr<pros::Rotation> rotation_;
+  std::unique_ptr<pros::adi::Encoder> encoder_;
+  double inches_per_degree_;
+  double offset_;
 };
 
 class Drive {
  public:
-  // Signed ports: negative reverses that motor. Port 0 is skipped (not plugged in yet).
-  Drive(const std::vector<int>& left_ports, const std::vector<int>& right_ports);
+  Drive(const std::vector<int>& left_ports, const std::vector<int>& right_ports, const std::vector<int>& imu_ports,
+        double wheel_diameter, double wheel_rpm, double track_width);
   Drive(const Drive&) = delete;
   Drive& operator=(const Drive&) = delete;
 
-  // One loop of driver control: reads the sticks and drives. Call every 10 ms in opcontrol().
-  void driver(pros::Controller& controller, const DriverConfig& config);
+  // ---- Start-up ----
+  void trackers_set(Tracker* left, Tracker* right);  // before initialize(); nullptr = none on that side
+  bool initialize();  // calibrates the IMU (about 2 s), starts odometry. Returns false if no IMU calibrated
+  bool imu_ok() const { return imu_ok_; }
 
-  // Caps driver power (0-127) by scaling both sides, so steering still feels the same. 127 = no cap.
-  void driver_speed_max_set(int max);
+  // ---- Driver control ----
+  void driver(pros::Controller& controller, const DriverConfig& config);  // every 10 ms in opcontrol()
+  void driver_speed_max_set(int max);  // 0-127, scales both sides so steering feels the same
   int driver_speed_max() const { return speed_max_; }
+  static double shape(double stick, const DriverConfig& config);  // deadband, curve, minimum power
 
+  // ---- Motors ----
   void set(double left, double right);  // raw power, -127..127 each side
   void stop() { set(0, 0); }
   void brake_set(pros::motor_brake_mode_e_t mode);
   pros::motor_brake_mode_e_t brake() const { return brake_; }
+  std::vector<pros::Motor>& left_motors() { return left_; }
+  std::vector<pros::Motor>& right_motors() { return right_; }
 
-  const std::vector<pros::Motor>& left_motors() const { return left_; }
-  const std::vector<pros::Motor>& right_motors() const { return right_; }
+  // ---- Sensors (updated every loop by the odometry task) ----
+  double heading();      // degrees clockwise, same as pose().theta
+  double imu_heading();  // the IMU alone, degrees clockwise (NAN without a working IMU)
+  double left_inches();  // travel of each side: tracking wheel if fitted, else the drive motors
+  double right_inches();
+  bool motor_travel(double& left, double& right);  // drive motors alone, inches (even with tracking wheels)
+  double left_rpm();     // drive motor speed (first motor of each side)
+  double right_rpm();
+  double track_width() const { return track_width_; }
+  Tracker* left_tracker() const { return left_tracker_; }
+  Tracker* right_tracker() const { return right_tracker_; }
 
-  // The stick shaping on its own (deadband, curve, minimum power), for testing or other mechanisms.
-  static double shape(double stick, const DriverConfig& config);
+  // ---- Odometry ----
+  Pose pose();
+  void pose_set(Pose p);  // also points the heading hold at p.theta
+  struct Sample {         // for localization: the pose, total motion so far, and a reset counter
+    Pose pose;
+    double motion_x, motion_y;
+    std::uint32_t epoch, ms;
+    bool ready;
+  };
+  Sample sample();
+  // Shifts the pose by dx, dy if no reset happened since `epoch` was read. recenter starts a new epoch.
+  bool correct(std::uint32_t epoch, double dx, double dy, bool recenter = false);
+
+  // The heading every drive holds. Turns and swings set it to where they end, so small errors never stack.
+  double heading_target();
+  void heading_target_set(double degrees);
+
+  // ---- Tuning (set in default_constants()) ----
+  void gains_set(Move move, PID::Gains gains);
+  PID::Gains gains(Move move);
+  void exit_set(Move move, Exit exit);  // Drive, Turn or Swing
+  Exit exit(Move move);
+  void slew_set(double power_per_loop);  // drives ramp up by this much power per 10 ms. 0 = off
+  void feedforward_set(double ks_drive, double ks_turn);  // power added to get moving (0 = off)
+  void battery_compensation_set(bool on, double nominal_volts = 12.0);
+
+  // ---- Moves: each starts and returns at once. wait() blocks until it ends ----
+  void move_drive(double inches, int speed, int timeout_ms = 0, bool hold_heading = true);
+  void move_turn_to(double heading, int speed, int timeout_ms = 0);  // shortest way round
+  void move_turn_by(double degrees, int speed, int timeout_ms = 0);  // from the current heading target
+  void move_swing(Swing side, double heading, int speed, int timeout_ms = 0);
+  void move_raw(double left, double right);  // this power until the next move or cancel()
+  Ended wait();
+  bool wait_until(double progress);  // inches / degrees into the move. false if the move ended first
+  double progress();                 // how far into the current move, in its own direction
+  bool moving();
+  void cancel();  // ends any move and stops the motors
+  Ended last_end();
 
  private:
+  enum class Mode { Idle, Drive, Turn, Swing, Raw };
+  struct Motion {
+    Mode mode = Mode::Idle;
+    double target = 0, start = 0;  // drive: centre travel in inches. turn/swing: heading in degrees
+    double speed = 0, ramp = 0;
+    int timeout_ms = 0;
+    bool hold_heading = true;
+    bool by_travel = false;  // progress is measured in inches (drive) rather than degrees
+    Swing side = Swing::Left;
+    double raw_left = 0, raw_right = 0;
+    std::uint32_t started = 0;
+    int small_ms = 0, big_ms = 0, stall_ms = 0;
+    double last_error = 0;
+  };
+
+  void loop();
+  void step();
+  void motion_step();
+  void finish(Ended why);
+  double auto_output(double out, double ks, double cap);
+  void begin(Mode mode, double target, int speed, int timeout_ms);
+  double side_inches(std::vector<pros::Motor>& motors, const std::vector<double>& ratio);
+
   std::vector<pros::Motor> left_, right_;
+  std::vector<std::unique_ptr<pros::Imu>> imus_;
+  double wheel_diameter_, wheel_rpm_, track_width_;
+  std::vector<double> left_ratio_, right_ratio_;  // motor degrees -> inches
+  Tracker *left_tracker_ = nullptr, *right_tracker_ = nullptr;
+  std::unique_ptr<pros::Task> task_;
+  Lock<pros::Mutex> lock_;  // guards everything below that the task and route tasks share
+  bool imu_ok_ = false;
+
   int speed_max_ = 127;
   pros::motor_brake_mode_e_t brake_ = pros::E_MOTOR_BRAKE_COAST;
+
+  // Sensor cache and odometry (written by the task, read under a critical section)
+  std::vector<double> imu_offset_, imu_raw_;
+  int imu_active_ = -1;
+  double imu_heading_ = 0;
+  double travel_ = 0;  // total distance the robot's centre has driven along its path
+  double left_in_ = 0, right_in_ = 0, left_rpm_ = 0, right_rpm_ = 0;
+  double last_left_ = 0, last_right_ = 0, last_heading_ = 0, wheel_heading_ = 0;
+  bool have_last_ = false;
+  Pose pose_;
+  double motion_x_ = 0, motion_y_ = 0;
+  std::uint32_t epoch_ = 0;
+  double heading_target_ = 0;
+
+  // Moves
+  PID pid_[4];
+  Exit exit_[4];
+  double slew_ = 0, ks_drive_ = 0, ks_turn_ = 0, nominal_volts_ = 12.0, battery_volts_ = 0;
+  bool battery_on_ = false;
+  Motion m_;
+  Ended last_end_ = Ended::None;
+  double out_left_ = 0, out_right_ = 0;
+  bool out_pending_ = false;
 };
 
 }  // namespace reaper
@@ -67,11 +230,21 @@ class Drive {
 // ============================================================================================================
 // 3. HOW IT WORKS
 // ============================================================================================================
-// Each stick goes through shape():
-//   1. deadband: anything below it is 0, so a resting stick never creeps. The rest becomes x, 0 to 1
-//   2. curve:    x * ((1 - curve) + curve * x^2). Full stick stays full stick, small pushes get smaller,
-//                so slow lining up is easier
-//   3. minimum:  the result is stretched to run from min_output to 127, so a light push actually moves
-// Arcade then mixes forward and turn: left = forward + turn, right = forward - turn. If either side goes
-// past 127, both are scaled down together so the robot still turns the way the sticks say.
-// The speed cap scales both sides by cap / 127, the same way.
+// One background task runs every 10 ms: read the sensors, update odometry, run the current move, write the
+// motors. Moves only store a target, so a route can do something else and check wait_until() meanwhile.
+//
+// Odometry: each loop the heading change comes from the IMU (or the wheels and track width if there's no
+// IMU). Each side's travel is turned into how far the robot's centre moved along its arc, using the wheel's
+// sideways offset, then into a straight chord at the average heading. The chord's X/Y is added to the pose.
+//
+// A drive runs the drive PID on distance left, capped at its speed and ramped up by the slew, plus the
+// heading PID steering towards the heading target. A turn runs the turn PID on heading error, a swing the
+// swing PID with the other side held still. Each loop the move checks its exit: close enough for long
+// enough (small, then big), not moving (stall), or out of time. Then the motors stop and wait() returns.
+//
+// kS (feedforward) is added to any output that's actually trying to move, never beyond the move's speed,
+// so only the slow start and the final approach change. Battery compensation scales the output up a little
+// on a tired battery (smoothed over about a second).
+//
+// Shared values are read and written under a kill-safe lock (lock.hpp), so a route task that gets stopped
+// mid-call (test auton cancel) can never leave it held. Device reads and motor writes happen outside it.

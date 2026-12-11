@@ -5,7 +5,7 @@
 #include <array>
 #include <memory>
 #include <vector>
-#include "Reaper-Template/api.hpp"
+#include "Reaper-Template/wheel_sizes.hpp"
 #include "Reaper-Template/localization.hpp"
 #include "field_map.hpp"
 #include "Reaper-Template/roller.hpp"
@@ -34,9 +34,12 @@ class RobotHardware {
   // Drivetrain: signed ports, wheel diameter in inches, effective wheel RPM.
   static inline const std::vector<int> DRIVE_LEFT_PORTS{0, 0};
   static inline const std::vector<int> DRIVE_RIGHT_PORTS{0, 0};
-  // Use the measured sizes in Reaper-Template/wheel_sizes.hpp, e.g. ez::wheel::NEW_325 or ez::wheel::OLD_4.
-  static constexpr double DRIVE_WHEEL_DIAMETER = ez::wheel::NEW_325;
+  // Use the measured sizes in Reaper-Template/wheel_sizes.hpp, e.g. reaper::wheel::NEW_325 or reaper::wheel::OLD_4.
+  static constexpr double DRIVE_WHEEL_DIAMETER = reaper::wheel::NEW_325;
   static constexpr double DRIVE_WHEEL_RPM = 450.0;
+  // Track width: inches from the middle of the left wheels to the middle of the right wheels. Used for heading
+  // if no IMU works, and by slip detection. 0 = not measured.
+  static constexpr double DRIVE_TRACK_WIDTH = 0.0;
 
   // Mechanisms. Existing direction conventions are preserved.
   static constexpr int LIFT_LEFT_PORT = 0;  // 0 disables. Signed: negative reverses.
@@ -74,13 +77,14 @@ class RobotHardware {
   static constexpr int DISTANCE_MIN_CONFIDENCE = 60;
 
   // Tracking wheels: enable only after setting a valid sensor type and its ports.
-  // Disabled legacy settings are preserved; {13,0} is NOT a valid ADI encoder pair.
   // For a Rotation sensor on port 13, choose Rotation, smart_port=13, adi_ports={0,0}.
   // Fields: enabled, type, smart_port, ADI pair, diameter(in), offset(in), ratio.
+  // offset: inches sideways from the turning centre. ratio: wheel turns per sensor turn; make it negative if
+  // the wheel counts backwards when the robot drives forwards.
   static constexpr hardware::TrackerConfig LEFT_TRACKER{
-      false, hardware::TrackerType::ADI, 0, {0, 0}, ez::wheel::NEW_275, 4.0, 1.0};
+      false, hardware::TrackerType::ADI, 0, {0, 0}, reaper::wheel::NEW_275, 4.0, 1.0};
   static constexpr hardware::TrackerConfig RIGHT_TRACKER{
-      false, hardware::TrackerType::ADI, 0, {0, 0}, ez::wheel::NEW_275, 4.0, 1.0};
+      false, hardware::TrackerType::ADI, 0, {0, 0}, reaper::wheel::NEW_275, 4.0, 1.0};
 
   // Colour roller: its own motor and optical sensor, independent of the intake and every other mechanism.
   // Port 0 disables that device. The optical sensor alone (motor 0) still reports colours for testing.
@@ -96,13 +100,10 @@ class RobotHardware {
   pros::Motor claw{CLAW_PORT};
   std::unique_ptr<reaper::Piston> claw_piston;  // [Reaper] set(true) = closed. Null without CLAW_PISTON_PORT
   // Declare tracker ownership before chassis so chassis is destroyed first.
-  std::unique_ptr<ez::tracking_wheel> left_tracker;
-  std::unique_ptr<ez::tracking_wheel> right_tracker;
-  ez::Drive chassis{DRIVE_LEFT_PORTS, DRIVE_RIGHT_PORTS, imu_ports(),
-                    DRIVE_WHEEL_DIAMETER, DRIVE_WHEEL_RPM};
-  // [Reaper 2] The new drivetrain. Driver control runs on it now; autonomous moves move over in week 2-3,
-  // then the EZ chassis above is removed.
-  reaper::Drive drivetrain{DRIVE_LEFT_PORTS, DRIVE_RIGHT_PORTS};
+  std::unique_ptr<reaper::Tracker> left_tracker;
+  std::unique_ptr<reaper::Tracker> right_tracker;
+  reaper::Drive chassis{DRIVE_LEFT_PORTS, DRIVE_RIGHT_PORTS, imu_ports(),
+                        DRIVE_WHEEL_DIAMETER, DRIVE_WHEEL_RPM, DRIVE_TRACK_WIDTH};
 
   RobotHardware() = default;
   RobotHardware(const RobotHardware&) = delete;
@@ -114,14 +115,14 @@ class RobotHardware {
   static localization::Config localization_config();
  private:
   bool configured_ = false;
-  static std::unique_ptr<ez::tracking_wheel> make_tracker(const hardware::TrackerConfig& config);
+  static std::unique_ptr<reaper::Tracker> make_tracker(const hardware::TrackerConfig& config);
 };
 
 extern RobotHardware robot;
 
 // [Reaper] Short names for the robot's parts. Compatibility aliases: existing routes and controls use the same owned objects.
 // Change ports/configuration only in robot_hardware.hpp, not here.
-inline ez::Drive& chassis = robot.chassis;
+inline reaper::Drive& chassis = robot.chassis;
 inline pros::Motor& LiftL = robot.lift_left;
 inline pros::Motor& LiftR = robot.lift_right;
 inline pros::Motor& claw = robot.claw;

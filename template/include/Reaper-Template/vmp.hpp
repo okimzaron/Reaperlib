@@ -107,7 +107,7 @@ bool is_quiet();
 /// Use before reading the start position or a localization::distance_reset().
 bool wait_quiet(std::uint32_t timeout_ms = 1500);
 
-/// Reaper one-call "stop and be still": chassis.pid_wait() (the motion finishes), then wait_quiet()
+/// Reaper one-call "stop and be still": chassis.wait() (the move finishes), then wait_quiet()
 /// (the robot physically stops rocking). Use it in place of the pair before a wall reset or anything
 /// that needs a dead-still robot. Without IMU 1 / IMU 2 it waits a fixed 80 ms instead.
 /// True = confirmed still; false = timed out (or no IMU), carry on anyway or skip the reset.

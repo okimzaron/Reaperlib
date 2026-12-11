@@ -27,7 +27,7 @@ inline constexpr double MIN_IN = 0.4;
 inline constexpr double RATIO = 0.25;
 inline constexpr double STRAIGHT_DEG = 2.0;
 
-// ---- Wheels against the IMU in turns (needs chassis.drive_width_set(), from wheel centre to wheel centre) --
+// ---- Wheels against the IMU in turns (needs DRIVE_TRACK_WIDTH in robot_hardware.hpp, wheel centre to wheel centre) --
 // A turn slipped when the wheels say the robot turned more than TURN_RATIO times what the IMU measured, by at
 // least TURN_MIN_DEG. Tank drives always scrub a little in turns; raise TURN_RATIO if normal turns get flagged.
 inline constexpr double TURN_RATIO = 1.3;
@@ -41,7 +41,7 @@ inline constexpr unsigned HOLD_MS = 300;
 // ============================================================================================================
 // 2. WHAT YOU CALL
 // ============================================================================================================
-namespace ez {
+namespace reaper {
 class Drive;
 }
 
@@ -63,7 +63,7 @@ struct Event {
 };
 
 // Starts the check. False when it is turned off or has nothing to compare against.
-bool start(ez::Drive& chassis);
+bool start(reaper::Drive& chassis);
 
 // True when the check is running.
 bool available();
