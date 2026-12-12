@@ -9,7 +9,7 @@
 - Tracking wheels are `VERTICAL_TRACKER` and `HORIZONTAL_TRACKER`; the horizontal wheel counts sideways slides.
 - A short IMU dropout pauses the move and resumes with the right heading; with nothing measuring heading, field
   moves stop (`NoHeading`) instead of steering blind.
-- Match slots 11-14 come set up as the auto-tuners (drive, heading, turn, swing).
+- Match slots 12-15 come set up as the auto-tuners (drive, heading, turn, swing).
 
 **Core** (`include/reaper/`, `src/reaper/`; no EZ-Template or RW-Template code)
 
