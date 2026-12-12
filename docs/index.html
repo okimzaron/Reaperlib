@@ -496,7 +496,7 @@ chassis.<span class="tok-fn">odom_set</span>(<span class="tok-num">7.0</span>, <
 
       <section class="doc-section" id="autotune" data-title="Auto-tuner">
         <h2>Auto-tuner</h2>
-<p>Finds kP and kD for you. Match slots 11-14 come set up as the tuners (Tune drive, Tune heading, Tune turn, Tune swing): select one and run it with <a class="ez-link" href="#test-auton">Down + B</a>. Replace them with your own routes whenever you like. The robot drives (or turns) back and forth, adjusting the constants between runs.</p>
+<p>Finds kP and kD for you. Match slots 12-15 come set up as the tuners (Tune drive, Tune heading, Tune turn, Tune swing): select one and run it with <a class="ez-link" href="#test-auton">Down + B</a>. Replace them with your own routes whenever you like. The robot drives (or turns) back and forth, adjusting the constants between runs.</p>
 <div class="callout warn"><b>Still in testing</b><p>New in this release and not yet tested on a robot. Check it on your own robot before you rely on it in a match.</p></div>
 <pre data-copy><code>reaper::Route <span class="tok-fn">match_15</span>() {
   <span class="tok-kw">return</span> {<span class="tok-str">"Tune turn"</span>, <span class="tok-str">"Auto-tune turn PID"</span>, [] { autotune::<span class="tok-fn">turn</span>(); }};
