@@ -30,7 +30,7 @@ struct TrackerSetup {
   int smart_port = 0;                // rotation sensor, or the 3-wire expander
   std::array<int, 2> adi_ports{};    // encoder's two 3-wire ports, e.g. {'A', 'B'}
   double wheel = 0;                  // wheel diameter (in)
-  double offset = 0;                 // sideways from the turning centre (in), + = right
+  double offset = 0;                 // in from the turning centre: vertical wheel + = right, horizontal + = in front
   double ratio = 1;                  // wheel turns per sensor turn; negative if it counts backwards
   constexpr bool used() const { return type != Type::None; }
 };

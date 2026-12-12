@@ -2,6 +2,7 @@
 
 // [Reaper] The drivetrain: motors, IMU, tracking wheels, odometry, driver control and autonomous moves.
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -29,7 +30,22 @@ inline constexpr double STALL_INCHES = 0.01;    // less progress than this per l
 inline constexpr double STALL_DEGREES = 0.05;
 inline constexpr double KS_MIN_OUTPUT = 1.0;    // below this a move is holding, so no kS is added
 inline constexpr double MAX_BATTERY_BOOST = 1.25;
-inline constexpr int MAX_PATH_POINTS = 32;      // longest path() a route can give
+inline constexpr int MAX_PATH_POINTS = 64;
+inline constexpr double CHAIN_INCHES = 3.0;   // a chained drive / point / path move hands over this close to the end
+inline constexpr double CHAIN_DEGREES = 5.0;  // a chained turn / swing / arc hands over this close
+inline constexpr double CHAIN_MIN_POWER = 50;  // a chained drive / point / path move keeps at least this power
+inline constexpr int CHAIN_HOLD_MS = 100;    // a chained move's last power stops if no move takes over by then
+inline constexpr double WAY_SLACK_DEG = 3.0;  // a forced turn direction is ignored when this close (no 357 deg turns)
+inline constexpr int IMU_REACQUIRE_LOOPS = 20;        // an IMU must read well this many loops in a row to be used
+inline constexpr double IMU_AGREE_DEG = 2.0;          // ... and turn with the current heading source within this
+// Reject a single jump strongly opposite the last observed turn. Validate against real logs.
+inline constexpr double IMU_REVERSAL_DPS = 500.0;
+// A read gap shorter than this can't hide a reboot (a rebooted IMU calibrates for ~2 s first), so an IMU that
+// comes back from one, continuous with where it left off, keeps its offset: the turn made during the gap counts.
+inline constexpr int IMU_GAP_MS = 400;
+inline constexpr int IMU_GAP_LOOPS = 3;        // good reads in a row before a gapped IMU is used again
+inline constexpr int HEADING_GRACE_MS = 250;   // a move waits (motors at 0) this long for the heading to come back
+inline constexpr double IMU_MAX_RATE_DPS = 1000.0;    // a reading that moves faster than this (the V5 IMU's own range) is junk
 }  // namespace drive_settings
 }  // namespace reaper
 
@@ -50,6 +66,7 @@ struct Point {  // a spot on the field, inches
 
 enum class Move { Drive, Heading, Turn, Swing };  // which PID / exit setting
 enum class Swing { Left, Right };                 // Left = left side drives, pivoting on the right wheels
+enum class Way { Shortest, Left, Right, Long };   // which way a turn / swing goes round. Left = counter-clockwise
 enum class DriveStyle {
   SplitArcade,          // left stick forward/back, right stick turn
   SingleArcade,         // left stick does both
@@ -75,13 +92,16 @@ struct Exit {
   int timeout_ms = 0;  // hard cap for every move of this kind. A move's own timeout replaces it
 };
 
-enum class Ended { None, Running, Small, Big, Stall, Timeout, Cancelled };
+enum class Ended { None, Running, Small, Big, Stall, Timeout, Cancelled, NoHeading, Chained };
+enum class HeadingSource { None, Imu, Wheels };  // None = heading frozen: turns, swings and point moves refuse
 
 class Tracker {  // one tracking wheel
  public:
   enum class Type { Rotation, ADI, ExpanderADI };
-  // offset: inches sideways from the turning centre, + = right (a left wheel is negative). ratio: wheel turns per
-  // sensor turn; negative reverses.
+  // offset: inches from the turning centre, across the way the wheel rolls. A vertical wheel (rolls forward /
+  // back): + = right of centre. A horizontal wheel (rolls sideways): + = in front of centre. ratio: wheel turns
+  // per sensor turn; negative reverses (a vertical wheel must count up driving forward, a horizontal one
+  // driving right).
   Tracker(Type type, int smart_port, std::array<int, 2> adi_ports, double diameter, double offset, double ratio);
   double inches();  // total travel since boot
   double offset() const { return offset_; }
@@ -101,9 +121,13 @@ class Drive {
   Drive& operator=(const Drive&) = delete;
 
   // ---- Start-up ----
-  void trackers_set(Tracker* left, Tracker* right);  // before initialize(); nullptr = none on that side
+  // Before initialize(). nullptr = not fitted. Vertical wheels roll forward / back (one or two); the horizontal
+  // wheel rolls sideways.
+  void trackers_set(Tracker* vertical, Tracker* vertical_2 = nullptr, Tracker* horizontal = nullptr);
   bool initialize();  // calibrates the IMU (about 2 s), starts odometry. Returns false if no IMU calibrated
-  bool imu_ok() const { return imu_ok_; }
+  bool imu_ok() const { return imu_ok_; }  // live: an IMU is giving the heading right now
+  HeadingSource heading_source();
+  bool heading_ready();  // a live source and no unreferenced gap
 
   // ---- Driver control ----
   void driver(pros::Controller& controller, const DriverConfig& config);  // every 10 ms in opcontrol()
@@ -124,12 +148,14 @@ class Drive {
   double imu_heading();  // the IMU alone, degrees clockwise (NAN without a working IMU)
   double left_inches();  // travel of each side: tracking wheel if fitted, else the drive motors
   double right_inches();
+  double sideways_inches();  // horizontal tracking wheel's total travel (NAN without one)
   bool motor_travel(double& left, double& right);  // drive motors alone, inches (even with tracking wheels)
   double left_rpm();     // drive motor speed (first motor of each side)
   double right_rpm();
   double track_width() const { return track_width_; }
   Tracker* left_tracker() const { return left_tracker_; }
   Tracker* right_tracker() const { return right_tracker_; }
+  Tracker* horizontal_tracker() const { return horizontal_tracker_; }
 
   // ---- Odometry ----
   Pose pose();
@@ -162,9 +188,13 @@ class Drive {
 
   // ---- Moves: each starts and returns at once. wait() blocks until it ends ----
   void move_drive(double inches, int speed, int timeout_ms = 0, bool hold_heading = true);
-  void move_turn_to(double heading, int speed, int timeout_ms = 0);  // shortest way round
+  void move_turn_to(double heading, int speed, int timeout_ms = 0, Way way = Way::Shortest);
   void move_turn_by(double degrees, int speed, int timeout_ms = 0);  // from the current heading target
-  void move_swing(Swing side, double heading, int speed, int timeout_ms = 0);
+  void move_swing(Swing side, double heading, int speed, int timeout_ms = 0, Way way = Way::Shortest);
+  // An arc: like a swing, but the other side runs too, at other_speed (same direction), for a wider curve.
+  void move_arc(Swing side, double heading, int speed, int other_speed, int timeout_ms = 0, Way way = Way::Shortest);
+  void move_swing_to_point(Swing side, double x, double y, int speed, bool reverse = false, int timeout_ms = 0);
+  void chain_next();  // the next move ends early, still moving, so the move after it carries straight on
   void move_raw(double left, double right);  // this power until the next move or cancel()
   // Point moves use odometry. reverse = drive there backwards.
   void move_drive_to(double x, double y, int speed, bool reverse = false, int timeout_ms = 0);
@@ -183,12 +213,15 @@ class Drive {
   enum class Mode { Idle, Drive, Turn, Swing, Raw, Point, Path };
   struct Motion {
     Mode mode = Mode::Idle;
+    double last_theta = 0;
     double target = 0, start = 0;  // drive: centre travel in inches. turn/swing: heading in degrees
     double speed = 0, ramp = 0;
     int timeout_ms = 0;
     bool hold_heading = true;
     bool by_travel = false;  // progress is measured in inches (drive) rather than degrees
     Swing side = Swing::Left;
+    double other_ratio = 0;  // arc: the other side's power as a share of the driving side's (0 = swing)
+    bool chain = false;      // end early, still moving (chain_next)
     double raw_left = 0, raw_right = 0;
     std::uint32_t started = 0;
     int small_ms = 0, big_ms = 0, stall_ms = 0;
@@ -214,16 +247,33 @@ class Drive {
   std::vector<std::unique_ptr<pros::Imu>> imus_;
   double wheel_diameter_, wheel_rpm_, track_width_;
   std::vector<double> left_ratio_, right_ratio_;  // motor degrees -> inches
-  Tracker *left_tracker_ = nullptr, *right_tracker_ = nullptr;
+  Tracker *left_tracker_ = nullptr, *right_tracker_ = nullptr;  // the vertical wheels, sorted by offset
+  Tracker* horizontal_tracker_ = nullptr;
+  double last_side_ = 0, side_in_ = 0;  // horizontal wheel: last reading, and for display
+  bool valid_side_ = false;
   std::unique_ptr<pros::Task> task_;
   Lock<pros::Mutex> lock_;  // guards everything below that the task and route tasks share
-  bool imu_ok_ = false;
+  std::atomic<bool> imu_ok_{false};
 
   int speed_max_ = 127;
   pros::motor_brake_mode_e_t brake_ = pros::E_MOTOR_BRAKE_COAST;
 
   // Sensor cache and odometry (written by the task, read under a critical section)
   std::vector<double> imu_offset_, imu_raw_;
+  std::vector<int> imu_good_;              // loops in a row each IMU has read well (finite, calibrated, sane)
+  std::vector<double> imu_prev_, imu_disagree_;  // last raw reading; smoothed disagreement with the heading source
+  double previous_yaw_rate_ = 0;
+  double last_ml_ = 0, last_mr_ = 0;       // drive-motor travel, for a wheel heading when trackers can't give one
+  bool have_motor_last_ = false, valid_left_ = false, valid_right_ = false;
+  HeadingSource source_ = HeadingSource::None;
+  bool lost_reference_ = false;  // missed rotation requires an explicit pose_set
+  bool stale_target_ = false;  // a stopped turn left a target the robot never reached
+  std::uint32_t last_step_ms_ = 0;
+  int gap_imu_ = -1;                // the IMU that stopped answering (not calibrating, not jumping), or -1
+  double gap_raw_ = 0;              // its last good reading (valid while gap_imu_ >= 0)
+  std::uint32_t gap_start_ms_ = 0;  // when it stopped
+  bool gap_back_ = false;           // it has answered again, continuous with gap_raw_
+  bool gap_lost_ref_ = false;       // lost_reference_ was set by this gap alone  // when step() last ran, so the IMU jump check scales with a late loop
   int imu_active_ = -1;
   double imu_heading_ = 0;
   double travel_ = 0;  // total distance the robot's centre has driven along its path
@@ -245,6 +295,8 @@ class Drive {
   Ended last_end_ = Ended::None;
   double out_left_ = 0, out_right_ = 0;
   bool out_pending_ = false;
+  bool chain_next_ = false;           // chain_next() was called; the next move takes it
+  std::uint32_t chain_stop_at_ = 0;   // after a chained end: stop the motors then unless a move took over
 };
 
 }  // namespace reaper
@@ -256,8 +308,11 @@ class Drive {
 // motors. Moves only store a target, so a route can do something else and check wait_until() meanwhile.
 //
 // Odometry: each loop the heading change comes from the IMU (or the wheels and track width if there's no
-// IMU). Each side's travel is turned into how far the robot's centre moved along its arc, using the wheel's
-// sideways offset, then into a straight chord at the average heading. The chord's X/Y is added to the pose.
+// IMU). Forward: each vertical wheel's travel (or the drive motors' without one) is turned into how far the
+// robot's centre moved along its arc, using the wheel's sideways offset. Sideways: the horizontal wheel's
+// travel, minus what the turn alone rolled it (offset x turn), is how far the robot slid or was pushed
+// sideways; without one, sideways is taken as 0. Both are turned into a straight chord at the average heading
+// and added to the pose.
 //
 // A drive runs the drive PID on distance left, capped at its speed and ramped up by the slew, plus the
 // heading PID steering towards the heading target. A turn runs the turn PID on heading error, a swing the
@@ -265,8 +320,8 @@ class Drive {
 // enough (small, then big), not moving (stall), or out of time. Then the motors stop and wait() returns.
 //
 // drive_to steers at the point with the heading PID while the drive PID works on how far ahead of the robot
-// the point is, and slows down while it's pointing the wrong way. Inside end_radius it stops steering at
-// the point (which would spin it in circles) and drives straight in. With a heading it aims at a "carrot"
+// the point is, and slows down while it's pointing the wrong way. Inside end_radius it tapers carrot lead toward zero.
+// Once captured, it stops translation for final alignment. The approach uses a "carrot"
 // behind the point instead (boomerang), so it curves in and arrives facing that way. path() aims at the spot
 // look_ahead inches further along the path (pure pursuit) and finishes like drive_to on the last point.
 //

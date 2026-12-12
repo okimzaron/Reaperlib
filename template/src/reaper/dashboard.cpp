@@ -146,9 +146,13 @@ void reaper::Dashboard::select(bool skills, int index) {
 }
 
 bool reaper::Dashboard::ui_enabled() const { return ui_ready_.load(); }
-void reaper::Dashboard::ui_initialize() {
+void reaper::Dashboard::ui_initialize(void (*before_load)()) {
   if (ui_ready_.load() || ui_requested_.exchange(true)) return;
-  lv_async_call(&Dashboard::build_ui_async, this);
+  before_load_ = before_load;
+  if (lv_async_call(&Dashboard::build_ui_async, this) != LV_RESULT_OK) {
+    ui_requested_.store(false);
+    return;
+  }
   for (int i = 0; i < 100 && !ui_ready_.load(); ++i) pros::delay(5);
 }
 void reaper::Dashboard::ui_show() {
@@ -237,6 +241,7 @@ void reaper::Dashboard::build_ui() {
   refresh_timer_ = lv_timer_create(refresh_timer_cb, 100, this);
   refresh_ui();
   set_view(View::Home);
+  if (before_load_) before_load_();
   load_screen(screen_);
 }
 

@@ -9,7 +9,7 @@ struct Hardware : reaper::HardwareNames {
   // Drive
   Ports DRIVE_LEFT = {0, 0};     // left motors
   Ports DRIVE_RIGHT = {0, 0};    // right motors
-  double WHEEL_SIZE = NEW_325;
+  double WHEEL_SIZE = NEW_275;
   double WHEEL_RPM = 450;        // wheel speed after gearing
   double TRACK_WIDTH = 0;        // in, middle of the left wheels to middle of the right (0 = not measured)
 
@@ -19,9 +19,12 @@ struct Hardware : reaper::HardwareNames {
   int LIFT_IMU = 0;              // optional, only for the lift-sway warning
 
   // Tracking wheels: NO_TRACKER, rotation(port, wheel, offset), adi('A', 'B', wheel, offset),
-  // or expander(smart port, 'A', 'B', wheel, offset). offset = in sideways from the turning centre, + = right.
-  Tracker LEFT_TRACKER = NO_TRACKER;
-  Tracker RIGHT_TRACKER = NO_TRACKER;
+  // or expander(smart port, 'A', 'B', wheel, offset).
+  // Vertical = rolls forward/back, offset = in right of the turning centre (- = left).
+  // Horizontal = rolls sideways, offset = in in front of the turning centre (- = behind).
+  Tracker VERTICAL_TRACKER = NO_TRACKER;
+  Tracker VERTICAL_TRACKER_2 = NO_TRACKER;   // optional second vertical wheel
+  Tracker HORIZONTAL_TRACKER = NO_TRACKER;
 
   // Lift
   int LIFT_LEFT = 0;
