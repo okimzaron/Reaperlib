@@ -1,8 +1,17 @@
 # Changelog
 
-## 2.0 dev (Reaper 2, branch reaper-2)
+## In development
 
-Reaper 2 is rewritten on its own core (`include/reaper/`, `src/reaper/`). No EZ-Template or RW-Template code is left.
+**Latest**
+- New verbs: `turn_left_to`, `turn_right_to`, `turn_long_to`, `Way::` for swings and arcs, `arc_left` / `arc_right`,
+  `swing_left_face` / `swing_right_face`, `curve` / `curve_back` (rounded corners), `chain()` (no stop between moves),
+  and run-an-action-at-a-point forms of `drive_to`, `back_to` and `path`.
+- Tracking wheels are `VERTICAL_TRACKER` and `HORIZONTAL_TRACKER`; the horizontal wheel counts sideways slides.
+- A short IMU dropout pauses the move and resumes with the right heading; with nothing measuring heading, field
+  moves stop (`NoHeading`) instead of steering blind.
+- Match slots 11-14 come set up as the auto-tuners (drive, heading, turn, swing).
+
+**Core** (`include/reaper/`, `src/reaper/`; no EZ-Template or RW-Template code)
 
 **New core**
 - Own drivetrain, PID, odometry (1-2 IMUs, optional tracking wheels), slew, kS feedforward, battery compensation

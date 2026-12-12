@@ -55,7 +55,10 @@ const Motion DRIVE_MOTION = {
     "drive", "Drive", "in", 24, 0.5, 60, 2, 1.0, 4000, false,
     [](const reaper::PID::Gains& c) { chassis.gains_set(reaper::Move::Drive, c); },
     [] { return chassis.gains(reaper::Move::Drive); },
-    [] { return (chassis.left_inches() + chassis.right_inches()) / 2.0; },
+    [] {  // the vertical tracking wheel if fitted, else the drive motors
+      const double v = chassis.vertical_inches();
+      return std::isfinite(v) ? v : (chassis.left_inches() + chassis.right_inches()) / 2.0;
+    },
     [](double, double relative, int speed) { chassis.move_drive(relative, speed); }};
 
 const Motion HEADING_MOTION = {

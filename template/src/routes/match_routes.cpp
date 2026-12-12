@@ -50,24 +50,20 @@ reaper::Route match_10() {
   }};
 }
 
-reaper::Route match_11() {
-  return {"Match 11", "Empty route - add your movements here.", [] {
-  }};
+reaper::Route match_11() {  // tuner: replace with your own route whenever you like
+  return {"Tune drive", "Auto-tune drive PID. Run first. Needs 2 ft clear ahead and behind.", [] { autotune::drive(); }};
 }
 
-reaper::Route match_12() {
-  return {"Match 12", "Empty route - add your movements here.", [] {
-  }};
+reaper::Route match_12() {  // tuner: replace with your own route whenever you like
+  return {"Tune heading", "Auto-tune heading PID. Run after drive. Needs 4 ft clear.", [] { autotune::heading(); }};
 }
 
-reaper::Route match_13() {
-  return {"Match 13", "Empty route - add your movements here.", [] {
-  }};
+reaper::Route match_13() {  // tuner: replace with your own route whenever you like
+  return {"Tune turn", "Auto-tune turn PID. Turns in place.", [] { autotune::turn(); }};
 }
 
-reaper::Route match_14() {
-  return {"Match 14", "Empty route - add your movements here.", [] {
-  }};
+reaper::Route match_14() {  // tuner: replace with your own route whenever you like
+  return {"Tune swing", "Auto-tune swing PID. Swings on the left side.", [] { autotune::swing(reaper::Swing::Left); }};
 }
 
 reaper::Route match_15() {
