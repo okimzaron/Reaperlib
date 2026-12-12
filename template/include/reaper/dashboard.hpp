@@ -14,11 +14,13 @@ namespace reaper {
 class Dashboard {
  public:
   Dashboard() = default;
-  void ui_initialize();
+  // Optional first-load hook runs on the LVGL thread before the screen becomes visible.
+  void ui_initialize(void (*before_load)() = nullptr);
   void ui_show();
   bool ui_enabled() const;
   void dashboard_configure(const void* logo, std::function<std::vector<MotorStatus>()> provider);
  private:
+  void (*before_load_)() = nullptr;
   detail::TouchGate touch_;
   static void touch_event_cb(lv_event_t* event);
   bool accept_touch(lv_event_t* event);

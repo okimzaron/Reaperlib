@@ -418,7 +418,7 @@ void build_async(void*) {
   g.full_res = (w == A::SCREEN_W && h == A::SCREEN_H);
 
   g.root = plain_obj(lv_layer_top(), w, h);
-  lv_obj_remove_flag(g.root, LV_OBJ_FLAG_CLICKABLE);  // never block the selector underneath
+  lv_obj_add_flag(g.root, LV_OBJ_FLAG_CLICKABLE);  // absorb touches until cleanup removes the overlay
   lv_obj_set_style_bg_color(g.root, lv_color_hex(A::BG_HEX), 0);
   lv_obj_set_style_bg_opa(g.root, LV_OPA_COVER, 0);
 
@@ -451,6 +451,7 @@ void build_async(void*) {
   g.phase = Phase::Swing;
   g.t_phase = g.t_start;
   g.timer = lv_timer_create(tick_cb, TICK_MS, nullptr);
+  if (!g.timer) cleanup();  // never leave an opaque overlay without a timer
   g.ready.store(true);
 }
 
@@ -460,6 +461,11 @@ namespace reaper_splash {
 
 void min_duration_set(uint32_t ms) {
   if (!g.requested.load()) g.duration_ms.store(std::max(ms, FINALE_MS + TICK_MS));
+}
+
+void start_on_ui_thread() {
+  if (g.requested.exchange(true)) return;
+  build_async(nullptr);
 }
 
 void start() {

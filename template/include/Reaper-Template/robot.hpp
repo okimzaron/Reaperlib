@@ -18,8 +18,9 @@ class RobotHardware {
   pros::Motor claw{hardware.CLAW_MOTOR};
   std::unique_ptr<reaper::Piston> claw_piston;  // set(true) = closed. Null without CLAW_PISTON
   // Trackers are declared before chassis so chassis is destroyed first.
-  std::unique_ptr<reaper::Tracker> left_tracker;
-  std::unique_ptr<reaper::Tracker> right_tracker;
+  std::unique_ptr<reaper::Tracker> vertical_tracker;
+  std::unique_ptr<reaper::Tracker> vertical_tracker_2;
+  std::unique_ptr<reaper::Tracker> horizontal_tracker;
   reaper::Drive chassis{hardware.DRIVE_LEFT.list(), hardware.DRIVE_RIGHT.list(), imu_ports(), hardware.WHEEL_SIZE,
                         hardware.WHEEL_RPM, hardware.TRACK_WIDTH};
 

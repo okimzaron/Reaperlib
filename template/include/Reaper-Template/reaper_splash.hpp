@@ -4,14 +4,16 @@
 #include <cstdint>
 #include "liblvgl/lvgl.h"
 
-// Boot overlay on LVGL's top layer. Prepare the dashboard first, then start
-// before sensor calibration. The full animation runs on a 3000 ms timeline:
+// Boot overlay on LVGL's top layer, installed before the first dashboard load.
+// The full animation runs on a 3000 ms timeline:
 // swing 1400, windup 160, strike 90, crack 350, falling/fading shards 1000.
 // Cleanup occurs on the first display timer callback at/after the deadline.
 // This visual deadline never cancels or shortens sensor calibration.
 namespace reaper_splash {
 /// Shows the splash. Repeated calls are ignored. Startup wait is bounded.
 void start();
+/// Dashboard startup hook. Call only from the LVGL thread.
+void start_on_ui_thread();
 /// Compatibility notification; returns immediately. The animation completes
 /// on its own deadline even if initialization finishes late or never calls this.
 void finish();

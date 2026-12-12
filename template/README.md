@@ -1,16 +1,13 @@
-# Reaper 2 (in development)
+# Reaper 2.0 (in development)
 
-Reaper is a VEX V5 code template for PROS with its own drivetrain core. Reaper 1 was built on
-[EZ-Template](https://ez-robotics.github.io/EZ-Template/); Reaper 2 is rewritten from it with no
-EZ-Template code left, and adds the things a competition robot needs past the drivetrain: a lift controller, mechanism sequences,
-a colour roller, distance-sensor localization, IMU motion monitoring, a touch-screen
-dashboard, a controller readout and startup safety checks.
+Reaper is a VEX V5 code template built on PROS. Reaper 2.0 is our biggest version change since Reaper 0.7 beta: we moved away from EZ-Template, and the RW-Template and LemLib features we liked are repurposed into Reaper. It has been rewritten from scratch to make things simpler, and only has what we need in it.
+
 
 Built for the 2026–27 VEX V5 season, **Override**.
 
 Created by Za'Ron Lee, 4588G Gambit.
 
-> **In development:** Reaper 2 lives on the `reaper-2` branch and every feature is still being tested. Test
+> **In development:** every Reaper 2.0 feature is still being tested. Test
 > each setting on your own robot before you compete with it. Every port ships set to
 > `0` (disabled), so nothing moves until you configure it.
 

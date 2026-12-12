@@ -1,6 +1,6 @@
 // [Reaper] The drivetrain. See include/reaper/drive.hpp.
-#include "reaper/drive.hpp"
 
+#include "reaper/drive.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -71,14 +71,26 @@ Drive::Drive(const std::vector<int>& left_ports, const std::vector<int>& right_p
       wheel_rpm_(wheel_rpm),
       track_width_(track_width > 0 ? track_width : 0) {
   for (int port : imu_ports)
-    if (port != 0) imus_.push_back(std::make_unique<pros::Imu>(static_cast<std::int8_t>(port)));
+    if (port != 0 && imus_.size() < 2) imus_.push_back(std::make_unique<pros::Imu>(static_cast<std::int8_t>(port)));
   imu_offset_.assign(imus_.size(), 0.0);
   imu_raw_.assign(imus_.size(), NAN);
+  imu_good_.assign(imus_.size(), 0);
+  imu_prev_.assign(imus_.size(), NAN);
+  imu_disagree_.assign(imus_.size(), 0.0);
 }
 
-void Drive::trackers_set(Tracker* left, Tracker* right) {
-  left_tracker_ = left;
-  right_tracker_ = right;
+void Drive::trackers_set(Tracker* vertical, Tracker* vertical_2, Tracker* horizontal) {
+  // The forward maths only needs each vertical wheel's offset; keep the further-left one first.
+  if (!vertical) std::swap(vertical, vertical_2);
+  if (vertical && vertical_2 && vertical_2->offset() < vertical->offset()) std::swap(vertical, vertical_2);
+  if (vertical && !vertical_2 && vertical->offset() > 0) {
+    left_tracker_ = nullptr;
+    right_tracker_ = vertical;
+  } else {
+    left_tracker_ = vertical;
+    right_tracker_ = vertical_2;
+  }
+  horizontal_tracker_ = horizontal;
 }
 
 bool Drive::initialize() {
@@ -112,11 +124,14 @@ bool Drive::initialize() {
     const double raw = imus_[i]->get_rotation();
     if (usable(raw) && !imus_[i]->is_calibrating()) {
       imu_raw_[i] = raw;
+      imu_prev_[i] = raw;
+      imu_good_[i] = drive_settings::IMU_REACQUIRE_LOOPS;
       imu_offset_[i] = -raw;
       if (imu_active_ < 0) imu_active_ = static_cast<int>(i);
     }
   }
   imu_ok_ = imu_active_ >= 0;
+  source_ = imu_ok_ ? HeadingSource::Imu : HeadingSource::None;
 
   task_ = std::make_unique<pros::Task>([this] { loop(); }, TASK_PRIORITY_DEFAULT + 1, TASK_STACK_DEPTH_DEFAULT,
                                        "Reaper Drive");
@@ -201,7 +216,7 @@ double Drive::side_inches(std::vector<pros::Motor>& motors, const std::vector<do
   int n = 0;
   for (std::size_t i = 0; i < motors.size() && i < ratio.size(); ++i) {
     const double deg = motors[i].get_position();
-    if (!usable(deg)) continue;
+    if (!usable(deg)) return NAN;  // never change the encoder average membership mid-delta
     sum += deg * ratio[i];
     ++n;
   }
@@ -221,8 +236,25 @@ void Drive::step() {
   const bool trackers = left_tracker_ || right_tracker_;
   double l = trackers ? (left_tracker_ ? left_tracker_->inches() : NAN) : side_inches(left_, left_ratio_);
   double r = trackers ? (right_tracker_ ? right_tracker_->inches() : NAN) : side_inches(right_, right_ratio_);
-  std::vector<double> raws(imus_.size(), NAN);
-  for (std::size_t i = 0; i < imus_.size(); ++i) raws[i] = imus_[i]->get_rotation();
+  const double side = horizontal_tracker_ ? horizontal_tracker_->inches() : NAN;
+  // IMUs (at most two: a fixed array, no allocation per loop). Each is also asked whether it is calibrating: a
+  // rebooted IMU can give finite numbers before it is ready.
+  const std::size_t n_imu = std::min<std::size_t>(imus_.size(), 2);
+  std::array<double, 2> raws{NAN, NAN};
+  std::array<bool, 2> calibrating{false, false};
+  for (std::size_t i = 0; i < n_imu; ++i) {
+    raws[i] = imus_[i]->get_rotation();
+    if (usable(raws[i])) calibrating[i] = imus_[i]->is_calibrating();
+  }
+  // How far an IMU may honestly move since the last loop: its top rate times the real time between loops (at
+  // least one LOOP_MS, at most 250 ms), so a late loop during a fast turn isn't mistaken for a junk reading.
+  const std::uint32_t now_ms = pros::millis();
+  const double dt_s = std::clamp((last_step_ms_ ? now_ms - last_step_ms_ : LOOP_MS) / 1000.0, LOOP_MS / 1000.0, 0.25);
+  last_step_ms_ = now_ms;
+  const double max_step = drive_settings::IMU_MAX_RATE_DPS * dt_s;
+  // Drive-motor travel, so the heading can fall back to the drive when trackers can't measure both sides.
+  const double ml = trackers ? side_inches(left_, left_ratio_) : l;
+  const double mr = trackers ? side_inches(right_, right_ratio_) : r;
   const double lrpm = left_.empty() ? 0 : left_.front().get_actual_velocity();
   const double rrpm = right_.empty() ? 0 : right_.front().get_actual_velocity();
   double volts = 0;
@@ -233,15 +265,39 @@ void Drive::step() {
   {
     Hold lock(lock_);
 
-    // 2. Heading: the active IMU, switching to the next working one (without a jump) if it fails.
-    for (std::size_t i = 0; i < raws.size(); ++i) imu_raw_[i] = raws[i];
-    if (imu_active_ >= 0 && !usable(raws[imu_active_])) {
-      const int failed = imu_active_;
+    // 2. Heading source, part 1: drop the active IMU on its first bad reading (failed read, calibrating, or a jump
+    // no robot can make in one loop, e.g. a reboot to a new zero) and fall over to a spare that has been proven
+    // (read well and agreed with the heading for IMU_REACQUIRE_LOOPS loops). No jump: the spare is offset so it
+    // continues from the last heading.
+    for (std::size_t i = 0; i < n_imu; ++i) imu_raw_[i] = raws[i];
+    const auto implausible = [&](int i) {
+      if (!usable(imu_prev_[i])) return false;
+      const double delta = raws[i] - imu_prev_[i];
+      const bool reversal = dt_s <= 0.015 && std::fabs(previous_yaw_rate_) > 100.0 &&
+          delta * previous_yaw_rate_ < 0 && std::fabs(delta) > drive_settings::IMU_REVERSAL_DPS * dt_s;
+      return std::fabs(delta) > max_step || reversal;
+    };
+    if (imu_active_ >= 0 &&
+        (!usable(raws[imu_active_]) || calibrating[imu_active_] ||
+         implausible(imu_active_))) {
+      // A plain failed read (not calibrating, not a jump) may be a comms gap: the IMU keeps integrating, so
+      // if it comes back soon and continuous, its old offset is still right. Anything else is a fresh start.
+      const bool plain_gap = !usable(raws[imu_active_]) && usable(imu_prev_[imu_active_]);
+      gap_imu_ = plain_gap ? imu_active_ : -1;
+      gap_raw_ = plain_gap ? imu_prev_[imu_active_] : 0;
+      gap_start_ms_ = now_ms;
+      gap_back_ = false;
+      gap_lost_ref_ = !lost_reference_;
+      imu_good_[imu_active_] = 0;
+      imu_disagree_[imu_active_] = 0;
       imu_active_ = -1;
-      for (std::size_t i = 0; i < raws.size(); ++i)
-        if (static_cast<int>(i) != failed && usable(raws[i])) {
+      for (std::size_t i = 0; i < n_imu; ++i)
+        if (imu_good_[i] >= drive_settings::IMU_REACQUIRE_LOOPS && usable(raws[i]) && !calibrating[i] &&
+            usable(imu_prev_[i]) && !implausible(i) &&
+            std::fabs(imu_disagree_[i]) <= drive_settings::IMU_AGREE_DEG) {
           imu_active_ = static_cast<int>(i);
           imu_offset_[i] = last_heading_ - raws[i];
+          gap_imu_ = -1;
           break;
         }
     }
@@ -250,44 +306,153 @@ void Drive::step() {
     // are used; without any, the drive motors are used and sit half the track width either side.
     const double xl = left_tracker_ ? left_tracker_->offset() : -track_width_ / 2;
     const double xr = right_tracker_ ? right_tracker_->offset() : track_width_ / 2;
-    if (!usable(l)) l = last_left_;
+    // Only consecutive real samples form a delta. A held reading is display-only.
+    const bool left_ok = usable(l), right_ok = usable(r);
+    const bool left_delta = left_ok && valid_left_, right_delta = right_ok && valid_right_;
+    valid_left_ = left_ok;
+    valid_right_ = right_ok;
+    if (!left_ok) l = last_left_;
     if (!usable(r)) r = last_right_;
     if (!have_last_) {
       last_left_ = l;
       last_right_ = r;
       have_last_ = true;
     }
-    const double dl = l - last_left_, dr = r - last_right_;
+    const double dl = left_delta ? l - last_left_ : 0, dr = right_delta ? r - last_right_ : 0;
     last_left_ = l;
     last_right_ = r;
     left_in_ = l;
     right_in_ = r;
     left_rpm_ = lrpm;
     right_rpm_ = rrpm;
+    // Horizontal wheel this loop (same rule: only two real readings in a row make a delta).
+    const bool side_ok = usable(side), side_delta = side_ok && valid_side_;
+    const double ds = side_delta ? side - last_side_ : 0;
+    valid_side_ = side_ok;
+    if (side_ok) last_side_ = side_in_ = side;
 
+    // Motor travel this loop (wheel-heading fallback when trackers can't measure both sides).
+    double mdl = 0, mdr = 0;
+    const bool motors_ok = usable(ml) && usable(mr);
+    const bool motor_delta = motors_ok && have_motor_last_;
+    if (!motors_ok) have_motor_last_ = false;
+    if (motors_ok) {
+      if (!have_motor_last_) {
+        last_ml_ = ml;
+        last_mr_ = mr;
+        have_motor_last_ = true;
+      }
+      mdl = ml - last_ml_;
+      mdr = mr - last_mr_;
+      last_ml_ = ml;
+      last_mr_ = mr;
+    }
+
+    // Heading source, part 2: IMU, else wheels (only when BOTH sides are measured), else frozen (None).
+    const bool had_heading = source_ != HeadingSource::None;
     double heading = last_heading_;
     if (imu_active_ >= 0) {
       imu_heading_ = raws[imu_active_] + imu_offset_[imu_active_];
       heading = imu_heading_;
+      source_ = HeadingSource::Imu;
     } else {
       imu_heading_ = NAN;
-      if (xr - xl > 0.1) {
-        wheel_heading_ += (dl - dr) / (xr - xl) / DEG;
-        heading = wheel_heading_;
+      if (left_tracker_ && right_tracker_ && left_delta && right_delta && xr - xl > 0.1) {
+        heading = last_heading_ + (dl - dr) / (xr - xl) / DEG;
+        source_ = HeadingSource::Wheels;
+      } else if (track_width_ > 0.1 && motor_delta) {
+        heading = last_heading_ + (mdl - mdr) / track_width_ / DEG;
+        source_ = HeadingSource::Wheels;
+      } else {
+        source_ = HeadingSource::None;
       }
     }
+    if (source_ == HeadingSource::None && (had_heading || m_.mode != Mode::Idle)) lost_reference_ = true;
+    wheel_heading_ = heading;  // kept in step, so any fallback continues from the last good heading
+
+    // Heading source, part 3: watch every IMU that isn't in use. It is proven once it has read well (finite,
+    // not calibrating, no impossible jumps) for IMU_REACQUIRE_LOOPS loops and turned the same way as the
+    // current heading (smoothed difference under IMU_AGREE_DEG). With nothing to compare against (heading
+    // frozen) only the first two checks apply.
+    const double dref = heading - last_heading_;
+    for (std::size_t i = 0; i < n_imu; ++i) {
+      if (static_cast<int>(i) == imu_active_) {
+        imu_prev_[i] = raws[i];
+        continue;
+      }
+      const bool fine = usable(raws[i]) && !calibrating[i];
+      const double step = fine && usable(imu_prev_[i]) ? raws[i] - imu_prev_[i] : 0.0;
+      if (!fine || implausible(i)) {
+        imu_good_[i] = 0;
+        imu_disagree_[i] = 0;
+      } else {
+        if (imu_good_[i] > 0 && source_ != HeadingSource::None)
+          imu_disagree_[i] = imu_disagree_[i] * 0.98 + (step - dref);  // about a 0.5 s memory
+        imu_good_[i] = std::min(imu_good_[i] + 1, 1 << 20);
+      }
+      imu_prev_[i] = raws[i];
+    }
+    bool restored = false;
+    if (gap_imu_ >= 0 && imu_active_ < 0) {
+      const int g = gap_imu_;
+      const double gap_s = (now_ms - gap_start_ms_) / 1000.0;
+      if (calibrating[g] || source_ != HeadingSource::None) {
+        // It rebooted (new zero, old offset wrong), or there is another heading source to check it against: then
+        // the normal path (IMU_REACQUIRE_LOOPS + agreement) brings it back. The fast path is only for when
+        // nothing else measures heading, which is when waiting would cost the rest of the route.
+        gap_imu_ = -1;
+      } else if (!gap_back_) {
+        if (usable(raws[g])) {
+          // First answer after the gap: soon enough to rule out a reboot, and no further than it could have turned.
+          if (gap_s * 1000 <= drive_settings::IMU_GAP_MS &&
+              std::fabs(raws[g] - gap_raw_) <= drive_settings::IMU_MAX_RATE_DPS * std::max(gap_s, dt_s))
+            gap_back_ = true;
+          else
+            gap_imu_ = -1;
+        } else if (gap_s * 1000 > drive_settings::IMU_GAP_MS) {
+          gap_imu_ = -1;
+        }
+      }
+      if (gap_imu_ >= 0 && gap_back_ && imu_good_[g] >= drive_settings::IMU_GAP_LOOPS) {
+        imu_active_ = g;  // same session: keep its offset, so the turn made during the gap is counted
+        heading = raws[g] + imu_offset_[g];
+        imu_heading_ = heading;
+        source_ = HeadingSource::Imu;
+        if (gap_lost_ref_) lost_reference_ = false;
+        restored = true;
+        gap_imu_ = -1;
+      }
+    }
+    if (imu_active_ < 0)
+      for (std::size_t i = 0; i < n_imu; ++i)
+        if (imu_good_[i] >= drive_settings::IMU_REACQUIRE_LOOPS &&
+            std::fabs(imu_disagree_[i]) <= drive_settings::IMU_AGREE_DEG) {
+          imu_active_ = static_cast<int>(i);
+          imu_offset_[i] = heading - raws[i];
+          imu_heading_ = heading;
+          source_ = HeadingSource::Imu;
+          break;
+        }
+    imu_ok_ = imu_active_ >= 0;
+    // (after a gap restore the heading steps by the turn made during the gap: that's not a yaw rate)
+    previous_yaw_rate_ = restored ? 0 : (heading - last_heading_) / dt_s;
     const double dtheta = (heading - last_heading_) * DEG;
 
     // 3. Centre arc -> chord -> field X/Y.
-    const bool use_l = !trackers || left_tracker_, use_r = !trackers || right_tracker_;
+    const bool use_l = left_delta, use_r = right_delta;
     double arc = 0;
     int n = 0;
     if (use_l) { arc += dl + xl * dtheta; ++n; }
     if (use_r) { arc += dr + xr * dtheta; ++n; }
-    arc = n ? arc / n : 0;
-    const double chord = std::fabs(dtheta) < 1e-9 ? arc : 2 * std::sin(dtheta / 2) * arc / dtheta;
+    arc = n ? arc / n : (motor_delta ? (mdl + mdr) / 2 : 0);
+    // Sideways: what the horizontal wheel rolled, minus what turning alone rolls a wheel that far from the centre.
+    const double slide = side_delta ? ds - horizontal_tracker_->offset() * dtheta : 0;
+    const bool straight = std::fabs(dtheta) < 1e-9;  // arc -> chord
+    const double forward = straight ? arc : 2 * std::sin(dtheta / 2) * arc / dtheta;
+    const double sideways = straight ? slide : 2 * std::sin(dtheta / 2) * slide / dtheta;
     const double mid = (last_heading_ * DEG) + dtheta / 2;
-    const double dx = chord * std::sin(mid), dy = chord * std::cos(mid);
+    const double dx = forward * std::sin(mid) + sideways * std::cos(mid);
+    const double dy = forward * std::cos(mid) - sideways * std::sin(mid);
     pose_.x += dx;
     pose_.y += dy;
     pose_.theta = heading;
@@ -323,6 +488,7 @@ double Drive::heading() { Hold lock(lock_); return pose_.theta; }
 double Drive::imu_heading() { Hold lock(lock_); return imu_heading_; }
 double Drive::left_inches() { Hold lock(lock_); return left_in_; }
 double Drive::right_inches() { Hold lock(lock_); return right_in_; }
+double Drive::sideways_inches() { Hold lock(lock_); return horizontal_tracker_ ? side_in_ : NAN; }
 double Drive::left_rpm() { Hold lock(lock_); return left_rpm_; }
 double Drive::right_rpm() { Hold lock(lock_); return right_rpm_; }
 
@@ -332,9 +498,12 @@ void Drive::pose_set(Pose p) {
   if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.theta)) return;
   Hold lock(lock_);
   pose_ = p;
+  if (source_ != HeadingSource::None) lost_reference_ = false;
+  gap_imu_ = -1;
   for (std::size_t i = 0; i < imus_.size(); ++i)
     if (usable(imu_raw_[i])) imu_offset_[i] = p.theta - imu_raw_[i];
   wheel_heading_ = last_heading_ = heading_target_ = p.theta;
+  stale_target_ = false;
   ++epoch_;
 }
 
@@ -358,6 +527,7 @@ void Drive::heading_target_set(double degrees) {
   if (!std::isfinite(degrees)) return;
   Hold lock(lock_);
   heading_target_ = degrees;
+  stale_target_ = false;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -393,8 +563,13 @@ void Drive::battery_compensation_set(bool on, double nominal_volts) {
 // ---------------------------------------------------------------------------------------------------------
 void Drive::begin(Mode mode, double target, int speed, int timeout_ms) {
   // Called inside a critical section.
+  const bool carried = last_end_ == Ended::Chained && chain_stop_at_ != 0;  // the robot is still moving
   m_ = Motion{};
   m_.mode = mode;
+  m_.chain = chain_next_;
+  chain_next_ = false;
+  chain_stop_at_ = 0;
+  if (carried) m_.ramp = 127;  // already at speed: no slew ramp from zero
   m_.target = target;
   const bool travel = mode == Mode::Drive || mode == Mode::Point || mode == Mode::Path;
   m_.start = travel ? travel_ : pose_.theta;
@@ -405,19 +580,37 @@ void Drive::begin(Mode mode, double target, int speed, int timeout_ms) {
   m_.last_error = target - m_.start;
   for (auto& pid : pid_) pid.reset();
   last_end_ = Ended::Running;
+  stale_target_ = false;
 }
 
 void Drive::move_drive(double inches, int speed, int timeout_ms, bool hold_heading) {
   if (!std::isfinite(inches)) return;
   Hold lock(lock_);
-  begin(Mode::Drive, travel_ + inches, speed, timeout_ms);
+  if (stale_target_) heading_target_ = pose_.theta;
+  // After a chained drive / point move the robot is still rolling: carry on from where that one aimed, so the
+  // few inches it handed over early aren't lost.
+  const bool carry = last_end_ == Ended::Chained && chain_stop_at_ != 0 && m_.by_travel;
+  begin(Mode::Drive, (carry ? m_.target : travel_) + inches, speed, timeout_ms);
   m_.hold_heading = hold_heading;
 }
 
-void Drive::move_turn_to(double heading, int speed, int timeout_ms) {
+namespace {
+// The target heading (unwrapped) for reaching `heading` from `from` going round the given way.
+double aim(double from, double heading, Way way) {
+  double d = std::remainder(heading - from, 360.0);  // shortest: -180..180
+  if (std::fabs(d) > drive_settings::WAY_SLACK_DEG) {
+    if (way == Way::Left && d > 0) d -= 360;   // counter-clockwise = heading going down
+    if (way == Way::Right && d < 0) d += 360;  // clockwise = heading going up
+    if (way == Way::Long) d += d > 0 ? -360 : 360;
+  }
+  return from + d;
+}
+}  // namespace
+
+void Drive::move_turn_to(double heading, int speed, int timeout_ms, Way way) {
   if (!std::isfinite(heading)) return;
   Hold lock(lock_);
-  const double target = pose_.theta + std::remainder(heading - pose_.theta, 360.0);  // shortest way round
+  const double target = aim(pose_.theta, heading, way);
   begin(Mode::Turn, target, speed, timeout_ms);
   heading_target_ = target;
 }
@@ -425,19 +618,28 @@ void Drive::move_turn_to(double heading, int speed, int timeout_ms) {
 void Drive::move_turn_by(double degrees, int speed, int timeout_ms) {
   if (!std::isfinite(degrees)) return;
   Hold lock(lock_);
+  if (stale_target_) heading_target_ = pose_.theta;
   const double target = heading_target_ + degrees;
   begin(Mode::Turn, target, speed, timeout_ms);
   heading_target_ = target;
 }
 
-void Drive::move_swing(Swing side, double heading, int speed, int timeout_ms) {
+void Drive::move_swing(Swing side, double heading, int speed, int timeout_ms, Way way) {
+  move_arc(side, heading, speed, 0, timeout_ms, way);
+}
+
+void Drive::move_arc(Swing side, double heading, int speed, int other_speed, int timeout_ms, Way way) {
   if (!std::isfinite(heading)) return;
   Hold lock(lock_);
-  const double target = pose_.theta + std::remainder(heading - pose_.theta, 360.0);
+  const double target = aim(pose_.theta, heading, way);
   begin(Mode::Swing, target, speed, timeout_ms);
   m_.side = side;
+  // As a share of the driving side. Capped below 1: equal sides would never turn.
+  m_.other_ratio = m_.speed > 0 ? std::clamp(other_speed / m_.speed, -1.0, 0.9) : 0.0;
   heading_target_ = target;
 }
+
+void Drive::chain_next() { Hold lock(lock_); chain_next_ = true; }
 
 void Drive::move_raw(double left, double right) {
   Hold lock(lock_);
@@ -484,6 +686,16 @@ void Drive::move_turn_to_point(double x, double y, int speed, bool reverse, int 
     facing = heading_to(pose_.x, pose_.y, x, y) + (reverse ? 180 : 0);
   }
   move_turn_to(facing, speed, timeout_ms);
+}
+
+void Drive::move_swing_to_point(Swing side, double x, double y, int speed, bool reverse, int timeout_ms) {
+  if (!std::isfinite(x) || !std::isfinite(y)) return;
+  double facing;
+  {
+    Hold lock(lock_);
+    facing = heading_to(pose_.x, pose_.y, x, y) + (reverse ? 180 : 0);
+  }
+  move_swing(side, facing, speed, timeout_ms);
 }
 
 void Drive::move_path(const std::vector<Point>& points, int speed, bool reverse, int timeout_ms) {
@@ -557,12 +769,18 @@ bool Drive::point_step(double& error, double& left, double& right) {
   double carrot_x = aim_x, carrot_y = aim_y;
   if (last_leg && m_.has_heading) {
     const double h = m_.final_heading * DEG;
-    carrot_x = aim_x - dir * lead_ * dist * std::sin(h);
-    carrot_y = aim_y - dir * lead_ * dist * std::cos(h);
+    // Reduce lead continuously near the endpoint so a lateral miss stays correctable.
+    const double blend = std::clamp(dist / std::max(0.1, end_radius_), 0.0, 1.0);
+    const double lead = lead_ * blend * blend * (3.0 - 2.0 * blend);
+    carrot_x = aim_x - dir * lead * dist * std::sin(h);
+    carrot_y = aim_y - dir * lead * dist * std::cos(h);
   }
 
-  // Close to the end: stop chasing the point (it would spin the robot) and drive straight in.
-  if (last_leg && !m_.close && dist < end_radius_) {
+  // Capture the point before final alignment. Release if momentum carries us outside the inner zone.
+  const Exit& window = exit_[index(Move::Drive)];
+  const double capture = std::min(end_radius_, 0.70 * (window.small_error > 0 ? window.small_error : window.big_error));
+  if (m_.close && dist > capture * 1.35) m_.close = false;
+  if (last_leg && !m_.close && dist <= capture) {
     m_.close = true;
     m_.locked_heading = m_.has_heading ? m_.final_heading : theta;
   }
@@ -577,7 +795,7 @@ bool Drive::point_step(double& error, double& left, double& right) {
 
   // How far ahead of the robot the point is (negative = behind). Mid-path, the rest of the path counts too.
   const double along = dist * std::cos((heading_to(x, y, aim_x, aim_y) - theta) * DEG) + dir * remaining;
-  error = along;  // mid-path this never settles: motion_step only lets the last point end the move
+  error = dist + remaining;  // actual distance, even when the target is directly beside us
 
   double cap = m_.speed;
   if (slew_ > 0) {
@@ -585,7 +803,10 @@ bool Drive::point_step(double& error, double& left, double& right) {
     cap = m_.ramp;
   }
   double forward = std::clamp(pid_[index(Move::Drive)].update(along), -cap, cap);
-  if (!m_.close) forward *= std::max(0.0, std::cos(steer * DEG));  // slow down while pointing the wrong way
+  if (m_.chain && forward != 0)  // chained: don't slow down for the end, the next move carries on
+    forward = std::copysign(std::max(std::fabs(forward), std::min(drive_settings::CHAIN_MIN_POWER, cap)), forward);
+  if (m_.close) forward = 0;
+  else forward *= std::max(0.0, std::cos(steer * DEG));  // slow down while pointing the wrong way
   const double turn = std::clamp(pid_[index(Move::Heading)].update(steer), -static_cast<double>(m_.speed),
                                  static_cast<double>(m_.speed));
   left = auto_output(forward, ks_drive_, m_.speed) + turn;
@@ -606,12 +827,35 @@ double Drive::auto_output(double out, double ks, double cap) {
 
 void Drive::motion_step() {
   // Called inside a critical section, once per loop.
-  if (m_.mode == Mode::Idle) return;
+  if (m_.mode == Mode::Idle) {
+    // A chained move left the motors running for the next one. If none took over in time, stop.
+    if (chain_stop_at_ != 0 && static_cast<std::int32_t>(pros::millis() - chain_stop_at_) >= 0) {
+      chain_stop_at_ = 0;
+      out_left_ = out_right_ = 0;
+      out_pending_ = true;
+    }
+    return;
+  }
   if (m_.mode == Mode::Raw) {
     out_left_ = m_.raw_left;
     out_right_ = m_.raw_right;
     out_pending_ = true;
     return;
+  }
+
+  // Turns, swings and point / path moves steer by the heading. With nothing measuring it they would spin the
+  // robot blind, so they end at once (also mid-move, the loop the source is lost).
+  if ((lost_reference_ || source_ == HeadingSource::None) &&
+      ((m_.mode == Mode::Drive && m_.hold_heading) || m_.mode == Mode::Turn || m_.mode == Mode::Swing || m_.mode == Mode::Point || m_.mode == Mode::Path)) {
+    // A short comms gap may still come back with the right heading: wait with the motors at 0 (nothing steers
+    // blind) instead of giving up at once.
+    if (gap_imu_ >= 0 && pros::millis() - gap_start_ms_ <= static_cast<std::uint32_t>(drive_settings::HEADING_GRACE_MS)) {
+      for (auto& pid : pid_) pid.reset();
+      out_left_ = out_right_ = 0;
+      out_pending_ = true;
+      return;
+    }
+    return finish(Ended::NoHeading);
   }
 
   double error = 0, left = 0, right = 0;
@@ -632,7 +876,9 @@ void Drive::motion_step() {
       m_.ramp = std::min(m_.speed, m_.ramp + slew_);
       cap = m_.ramp;
     }
-    const double d = std::clamp(pid_[index(Move::Drive)].update(error), -cap, cap);
+    double d = std::clamp(pid_[index(Move::Drive)].update(error), -cap, cap);
+    if (m_.chain && d != 0)  // chained: don't slow down for the end, the next move carries on
+      d = std::copysign(std::max(std::fabs(d), std::min(drive_settings::CHAIN_MIN_POWER, cap)), d);
     const double h = m_.hold_heading
                          ? pid_[index(Move::Heading)].update(std::remainder(heading_target_ - pose_.theta, 360.0))
                          : 0;
@@ -649,8 +895,10 @@ void Drive::motion_step() {
       right = -out;
     } else if (m_.side == Swing::Left) {
       left = out;
+      right = out * m_.other_ratio;  // 0 for a swing; an arc's other side follows at its share
     } else {
       right = -out;
+      left = -out * m_.other_ratio;
     }
   }
   const double biggest = std::max(std::fabs(left), std::fabs(right));
@@ -670,10 +918,23 @@ void Drive::motion_step() {
     timer = size < limit ? timer + LOOP_MS : 0;
     return timer >= needed;
   };
-  if (can_settle && window(e.small_error, e.small_ms, m_.small_ms)) return finish(Ended::Small);
-  if (can_settle && window(e.big_error, e.big_ms, m_.big_ms)) return finish(Ended::Big);
+  const bool field = m_.mode == Mode::Point || m_.mode == Mode::Path;
+  // Chained: hand over near the end, still moving, without settling.
+  if (m_.chain && can_settle &&
+      size < (m_.by_travel ? drive_settings::CHAIN_INCHES : drive_settings::CHAIN_DEGREES))
+    return finish(Ended::Chained);
+  const double angular = field && m_.has_heading ? std::fabs(std::remainder(m_.final_heading - pose_.theta, 360.0)) : 0;
+  const auto& turn_exit = exit_[index(Move::Turn)];
+  const bool small_angle = !m_.has_heading || angular < turn_exit.small_error;
+  const bool big_angle = !m_.has_heading || angular < turn_exit.big_error;
+  if (!can_settle || !small_angle) m_.small_ms = 0;
+  if (!can_settle || !big_angle) m_.big_ms = 0;
+  if (can_settle && small_angle && window(e.small_error, e.small_ms, m_.small_ms)) return finish(Ended::Small);
+  if (can_settle && big_angle && window(e.big_error, e.big_ms, m_.big_ms)) return finish(Ended::Big);
   if (e.stall_ms > 0 && elapsed > drive_settings::STALL_GRACE_MS) {
-    m_.stall_ms = std::fabs(error - m_.last_error) < stall_step ? m_.stall_ms + LOOP_MS : 0;
+    const bool rotating = field && std::fabs(pose_.theta - m_.last_theta) >= drive_settings::STALL_DEGREES;
+    m_.last_theta = pose_.theta;
+    m_.stall_ms = !rotating && std::fabs(error - m_.last_error) < stall_step ? m_.stall_ms + LOOP_MS : 0;
     if (m_.stall_ms >= e.stall_ms) return finish(Ended::Stall);
   }
   m_.last_error = error;
@@ -683,8 +944,22 @@ void Drive::motion_step() {
 
 void Drive::finish(Ended why) {
   // Called inside a critical section.
+  const Mode was = m_.mode;
   m_.mode = Mode::Idle;
+  // A turn / swing / point move that was cancelled or had no heading never got where it aimed. Holding that aim
+  // would make the next drive rotate, so the next drive (or turn_by) starts from where the robot points when it
+  // starts, not now: it may still be coasting round. (A turn that ends Small / Big / Stall / Timeout keeps its
+  // target on purpose: errors don't stack up turn after turn.)
+  if ((why == Ended::Cancelled || why == Ended::NoHeading) &&
+      (was == Mode::Turn || was == Mode::Swing || was == Mode::Point || was == Mode::Path))
+    stale_target_ = true;
   last_end_ = why;
+  if (why == Ended::Chained) {  // keep this loop's power: the next move carries on from it
+    chain_stop_at_ = pros::millis() + drive_settings::CHAIN_HOLD_MS;
+    if (chain_stop_at_ == 0) chain_stop_at_ = 1;
+    return;
+  }
+  chain_stop_at_ = 0;
   out_left_ = out_right_ = 0;
   out_pending_ = true;
 }
@@ -715,6 +990,8 @@ void Drive::cancel() {
   {
     Hold lock(lock_);
     if (m_.mode != Mode::Idle) finish(Ended::Cancelled);
+    chain_next_ = false;
+    chain_stop_at_ = 0;
     // The drive task may already be holding this loop's output; make its next write a zero, so a stale
     // power can never be the last thing the motors hear.
     out_left_ = out_right_ = 0;
@@ -724,5 +1001,7 @@ void Drive::cancel() {
 }
 
 Ended Drive::last_end() { Hold lock(lock_); return last_end_; }
+bool Drive::heading_ready() { Hold lock(lock_); return !lost_reference_ && source_ != HeadingSource::None; }
+HeadingSource Drive::heading_source() { Hold lock(lock_); return source_; }
 
 }  // namespace reaper
