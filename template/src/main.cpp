@@ -102,7 +102,7 @@ void initialize() {
   reaper::dashboard.dashboard_configure(team_theme::LOGO, motor_monitor::snapshot);  // name/logo/colors: team_theme.hpp
   reaper::dashboard.ui_initialize(reaper_splash::start_on_ui_thread);
   robot.configure_devices();
-  printf("[Reaper] Reaper %s initializing...\n", REAPER_VERSION_STRING);
+  printf("[Reaper] initializing...\n");
   lift::initialize();
 
   default_constants();

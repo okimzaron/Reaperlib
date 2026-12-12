@@ -19,8 +19,8 @@ inline constexpr bool PRINT = true;
 // Every check compares the last WINDOW_MS of motion.
 inline constexpr unsigned WINDOW_MS = 100;
 
-// ---- Wheels against tracking wheels (needs at least one parallel tracking wheel) -------------------------
-// A side slipped when its drive wheels and its tracking wheel disagree by more than MIN_IN and by more than
+// ---- Wheels against the vertical tracking wheel (needs VERTICAL_TRACKER) ---------------------------------
+// The drive wheels slipped when they and the tracking wheel disagree by more than MIN_IN and by more than
 // RATIO of the distance moved. Only checked while driving fairly straight (turning less than
 // STRAIGHT_DEG per window), because in a turn the drive wheels and the tracking wheel travel different arcs.
 inline constexpr double MIN_IN = 0.4;
@@ -96,8 +96,8 @@ namespace slip {
 
 struct Input {
   double motor_left = 0, motor_right = 0;      // drive wheel travel from the motor encoders, inches
-  bool tracker_left = false, tracker_right = false;
-  double track_left = 0, track_right = 0;      // parallel tracking wheel travel, inches
+  bool tracker = false;
+  double track = 0;                            // vertical tracking wheel travel, inches
   double imu_deg = 0;                          // heading, degrees clockwise
   double width = 0;                            // drive width (wheel centre to wheel centre), 0 = unknown
   std::uint32_t ms = 0;
@@ -126,28 +126,26 @@ class Detector {
     // A sensor reset (drive_sensor_reset(), a new odom pose) jumps the readings: faster than any robot drives.
     const double jump = lim.window_ms * 0.15;  // 150 in/s
     if (std::fabs(in.motor_left - from.motor_left) > jump || std::fabs(in.motor_right - from.motor_right) > jump ||
-        std::fabs(in.track_left - from.track_left) > jump || std::fabs(in.track_right - from.track_right) > jump)
+        std::fabs(in.track - from.track) > jump)
       return {};
     const double turned = std::remainder(in.imu_deg - from.imu_deg, 360.0);
     Event best;
     best.ms = in.ms;
 
-    // Drive wheels against the tracking wheel on the same side, while driving fairly straight.
-    if (std::fabs(turned) < lim.straight_deg) {
-      auto side_check = [&](bool has, double m0, double m1, double t0, double t1, Side side) {
-        if (!has) return;
-        const double motor = m1 - m0, track = t1 - t0;
+    // Drive wheels (both sides averaged) against the vertical tracking wheel, while driving fairly straight.
+    if (in.tracker && std::fabs(turned) < lim.straight_deg) {
+      {
+        const double motor = ((in.motor_left - from.motor_left) + (in.motor_right - from.motor_right)) / 2;
+        const double track = in.track - from.track;
         const double diff = motor - track;
         const double moved = std::max(std::fabs(motor), std::fabs(track));
-        if (std::fabs(diff) <= lim.min_in || std::fabs(diff) <= lim.ratio * moved) return;
-        if (std::fabs(diff) <= best.inches) return;
-        // Wheels ran further than the tracking wheel = spin; the tracking wheel ran further = pushed.
-        best.kind = std::fabs(motor) > std::fabs(track) ? Kind::WheelSpin : Kind::Pushed;
-        best.side = side;
-        best.inches = std::fabs(diff);
-      };
-      side_check(in.tracker_left, from.motor_left, in.motor_left, from.track_left, in.track_left, Side::Left);
-      side_check(in.tracker_right, from.motor_right, in.motor_right, from.track_right, in.track_right, Side::Right);
+        if (std::fabs(diff) > lim.min_in && std::fabs(diff) > lim.ratio * moved) {
+          // Wheels ran further than the tracking wheel = spin; the tracking wheel ran further = pushed.
+          best.kind = std::fabs(motor) > std::fabs(track) ? Kind::WheelSpin : Kind::Pushed;
+          best.side = Side::Both;
+          best.inches = std::fabs(diff);
+        }
+      }
     }
 
     // Wheel-measured turn against the IMU.

@@ -43,7 +43,7 @@ static_assert(h.CLAW_DISTANCE == 0 || h.CLAW_DISTANCE != port_of(h.CLAW_MOTOR),
 static_assert(three_wire(h.CLAW_PISTON), "robot_hardware.hpp: CLAW_PISTON must be 0 or a 3-wire port 'A'..'H'.");
 static_assert(h.ROLLER_COLOR_POWER >= 1 && h.ROLLER_COLOR_POWER <= 127,
               "robot_hardware.hpp: ROLLER_COLOR_POWER must be 1..127.");
-static_assert(tracker_ok(h.VERTICAL_TRACKER) && tracker_ok(h.VERTICAL_TRACKER_2) && tracker_ok(h.HORIZONTAL_TRACKER),
+static_assert(tracker_ok(h.VERTICAL_TRACKER) && tracker_ok(h.HORIZONTAL_TRACKER),
               "robot_hardware.hpp: a tracking wheel needs a valid port (1..21 or 'A'..'H'), a wheel size and a ratio.");
 static_assert(h.WHEEL_SIZE > 0 && h.WHEEL_RPM > 0, "robot_hardware.hpp: WHEEL_SIZE and WHEEL_RPM must be above 0.");
 static_assert(h.TRACK_WIDTH >= 0, "robot_hardware.hpp: TRACK_WIDTH can't be negative.");
@@ -82,9 +82,8 @@ std::unique_ptr<reaper::Tracker> make_tracker(const reaper::TrackerSetup& t) {
 void RobotHardware::configure_devices() {
   if (configured_) return;
   vertical_tracker = make_tracker(h.VERTICAL_TRACKER);
-  vertical_tracker_2 = make_tracker(h.VERTICAL_TRACKER_2);
   horizontal_tracker = make_tracker(h.HORIZONTAL_TRACKER);
-  chassis.trackers_set(vertical_tracker.get(), vertical_tracker_2.get(), horizontal_tracker.get());
+  chassis.trackers_set(vertical_tracker.get(), horizontal_tracker.get());
   roller::initialize({h.ROLLER_MOTOR, h.ROLLER_OPTICAL, h.ROLLER_COLOR_POWER});
   if (h.CLAW_PISTON != 0)  // reversed = extending opens, so set(true) always means closed
     claw_piston = std::make_unique<reaper::Piston>(h.CLAW_PISTON, h.CLAW_PISTON_EXPANDER, !h.CLAW_EXTEND_CLOSES);
@@ -101,7 +100,7 @@ bool RobotHardware::lift_rotation_port_available() {
                 h.LIFT_IMU, h.ROLLER_MOTOR, h.ROLLER_OPTICAL})
     used.push_back(p);
   for (const auto& m : {h.DISTANCE_FRONT, h.DISTANCE_RIGHT, h.DISTANCE_BACK, h.DISTANCE_LEFT}) used.push_back(m.port);
-  for (const auto& t : {h.VERTICAL_TRACKER, h.VERTICAL_TRACKER_2, h.HORIZONTAL_TRACKER})
+  for (const auto& t : {h.VERTICAL_TRACKER, h.HORIZONTAL_TRACKER})
     if (t.used() && t.type != reaper::TrackerSetup::Type::ADI) used.push_back(t.smart_port);
   for (int p : used)
     if (std::abs(p) == requested) return false;

@@ -7,7 +7,7 @@ license. The full texts are in [`licenses/`](licenses/).
 
 | Project | Author | License | What Reaper uses |
 | --- | --- | --- | --- |
-| [EZ-Template](https://github.com/EZ-Robotics/EZ-Template) | EZ-Robotics | MPL-2.0 | Where Reaper started. Reaper 1 was built on EZ-Template 4.0.0-beta.4; Reaper 2 grew out of it and was rewritten as its own core with no EZ-Template code left. Ideas carried over: exit conditions, `turn_by` relative to the last target, the auton selector layout, unit literals (EZ-Units). → [`licenses/EZ-Template.txt`](licenses/EZ-Template.txt) |
+| [EZ-Template](https://github.com/EZ-Robotics/EZ-Template) | EZ-Robotics | MPL-2.0 | Where Reaper started (EZ-Template 4.0.0-beta.4). No EZ-Template code is left. Ideas carried over: exit conditions, `turn_by` relative to the last target, the auton selector layout, unit literals (EZ-Units). → [`licenses/EZ-Template.txt`](licenses/EZ-Template.txt) |
 | RW-Template | Richard Wang | MIT | Ideas rewritten for Reaper (no code copied): the particle filter's overall design in `reaper/particles` (scatter on move, beam scoring with a blocked-reading term, recovery when lost) and the wall-reset maths in `reaper/walls`. Ideas for the auto-tuner (`autotune.cpp`): its score, stopping once the values are good enough, and showing kP / kD live on the controller and brain. → [`licenses/RW-Template.txt`](licenses/RW-Template.txt) |
 | [PROS](https://github.com/purduesigbots/pros) | Purdue SIGBots | MPL-2.0 | The kernel 4.2.2: `include/pros/`, `firmware/`, `common.mk`. Includes FreeRTOS (MIT). → [`licenses/PROS.txt`](licenses/PROS.txt) |
 | [OkapiLib](https://github.com/purduesigbots/OkapiLib) | Purdue SIGBots | MPL-2.0 | The units idea (typed lengths, angles and times) that EZ-Units and Reaper's `reaper/units.hpp` follow. |
@@ -18,9 +18,9 @@ license. The full texts are in [`licenses/`](licenses/).
 
 ## Reaper's own work
 
-Reaper 2's core is Reaper's own: units, PID, the drivetrain (odometry, drive / turn / swing, `drive_to`,
+Reaper's core is its own: units, PID, the drivetrain (odometry, drive / turn / swing, `drive_to`,
 boomerang, `path`), route verbs, the particle filter and wall maths, pistons, the route list and kill-safe
-locks, all under `reaper/`. On top of that sit the features carried over from Reaper 1: the hardware configuration
+locks, all under `reaper/`. On top of that sit the hardware configuration
 system, the lift controller and sequences, piston groups, localization integration,
 VMP, the motor monitor, the controller screen, the scythe splash animation, the
 touch dashboard, the manual auton runner, the PID auto-tuner, the start-position check, slip detection,

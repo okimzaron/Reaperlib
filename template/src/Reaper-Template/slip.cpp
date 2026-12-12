@@ -38,13 +38,9 @@ void run(void*) {
     Input in;
     in.ms = pros::millis();
     if (wheel_travel(in.motor_left, in.motor_right)) {
-      if (auto* t = drive->left_tracker()) {
-        in.tracker_left = true;
-        in.track_left = t->inches();
-      }
-      if (auto* t = drive->right_tracker()) {
-        in.tracker_right = true;
-        in.track_right = t->inches();
+      if (auto* t = drive->vertical_tracker()) {
+        in.tracker = true;
+        in.track = t->inches();
       }
       in.imu_deg = drive->imu_heading();
       in.width = drive->track_width();
@@ -88,7 +84,7 @@ bool start(reaper::Drive& chassis) {
   if (!st::ENABLED) return false;
   drive = &chassis;
   // Nothing to compare the motors against: no tracking wheel and no drive width.
-  if (!chassis.left_tracker() && !chassis.right_tracker() && chassis.track_width() <= 0) return false;
+  if (!chassis.vertical_tracker() && chassis.track_width() <= 0) return false;
   worker = pros::c::task_create(run, nullptr, TASK_PRIORITY_DEFAULT, TASK_STACK_DEPTH_DEFAULT, "Reaper Slip");
   return worker != nullptr;
 }

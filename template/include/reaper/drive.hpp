@@ -121,9 +121,8 @@ class Drive {
   Drive& operator=(const Drive&) = delete;
 
   // ---- Start-up ----
-  // Before initialize(). nullptr = not fitted. Vertical wheels roll forward / back (one or two); the horizontal
-  // wheel rolls sideways.
-  void trackers_set(Tracker* vertical, Tracker* vertical_2 = nullptr, Tracker* horizontal = nullptr);
+  // Before initialize(). nullptr = not fitted. The vertical wheel rolls forward / back, the horizontal one sideways.
+  void trackers_set(Tracker* vertical, Tracker* horizontal = nullptr);
   bool initialize();  // calibrates the IMU (about 2 s), starts odometry. Returns false if no IMU calibrated
   bool imu_ok() const { return imu_ok_; }  // live: an IMU is giving the heading right now
   HeadingSource heading_source();
@@ -146,15 +145,15 @@ class Drive {
   // ---- Sensors (updated every loop by the odometry task) ----
   double heading();      // degrees clockwise, same as pose().theta
   double imu_heading();  // the IMU alone, degrees clockwise (NAN without a working IMU)
-  double left_inches();  // travel of each side: tracking wheel if fitted, else the drive motors
+  double left_inches();  // drive motor travel of each side
   double right_inches();
+  double vertical_inches();  // vertical tracking wheel's total travel (NAN without one)
   double sideways_inches();  // horizontal tracking wheel's total travel (NAN without one)
   bool motor_travel(double& left, double& right);  // drive motors alone, inches (even with tracking wheels)
   double left_rpm();     // drive motor speed (first motor of each side)
   double right_rpm();
   double track_width() const { return track_width_; }
-  Tracker* left_tracker() const { return left_tracker_; }
-  Tracker* right_tracker() const { return right_tracker_; }
+  Tracker* vertical_tracker() const { return vertical_tracker_; }
   Tracker* horizontal_tracker() const { return horizontal_tracker_; }
 
   // ---- Odometry ----
@@ -247,8 +246,10 @@ class Drive {
   std::vector<std::unique_ptr<pros::Imu>> imus_;
   double wheel_diameter_, wheel_rpm_, track_width_;
   std::vector<double> left_ratio_, right_ratio_;  // motor degrees -> inches
-  Tracker *left_tracker_ = nullptr, *right_tracker_ = nullptr;  // the vertical wheels, sorted by offset
+  Tracker* vertical_tracker_ = nullptr;
   Tracker* horizontal_tracker_ = nullptr;
+  double last_fwd_ = 0, fwd_in_ = 0;  // vertical wheel: last reading, and for display
+  bool valid_fwd_ = false;
   double last_side_ = 0, side_in_ = 0;  // horizontal wheel: last reading, and for display
   bool valid_side_ = false;
   std::unique_ptr<pros::Task> task_;
@@ -263,7 +264,7 @@ class Drive {
   std::vector<int> imu_good_;              // loops in a row each IMU has read well (finite, calibrated, sane)
   std::vector<double> imu_prev_, imu_disagree_;  // last raw reading; smoothed disagreement with the heading source
   double previous_yaw_rate_ = 0;
-  double last_ml_ = 0, last_mr_ = 0;       // drive-motor travel, for a wheel heading when trackers can't give one
+  double last_ml_ = 0, last_mr_ = 0;       // drive-motor travel, for a wheel heading without an IMU
   bool have_motor_last_ = false, valid_left_ = false, valid_right_ = false;
   HeadingSource source_ = HeadingSource::None;
   bool lost_reference_ = false;  // missed rotation requires an explicit pose_set
@@ -308,7 +309,7 @@ class Drive {
 // motors. Moves only store a target, so a route can do something else and check wait_until() meanwhile.
 //
 // Odometry: each loop the heading change comes from the IMU (or the wheels and track width if there's no
-// IMU). Forward: each vertical wheel's travel (or the drive motors' without one) is turned into how far the
+// IMU). Forward: the vertical wheel's travel (or the drive motors' without one) is turned into how far the
 // robot's centre moved along its arc, using the wheel's sideways offset. Sideways: the horizontal wheel's
 // travel, minus what the turn alone rolled it (offset x turn), is how far the robot slid or was pushed
 // sideways; without one, sideways is taken as 0. Both are turned into a straight chord at the average heading

@@ -23,7 +23,6 @@ struct Hardware : reaper::HardwareNames {
   // Vertical = rolls forward/back, offset = in right of the turning centre (- = left).
   // Horizontal = rolls sideways, offset = in in front of the turning centre (- = behind).
   Tracker VERTICAL_TRACKER = NO_TRACKER;
-  Tracker VERTICAL_TRACKER_2 = NO_TRACKER;   // optional second vertical wheel
   Tracker HORIZONTAL_TRACKER = NO_TRACKER;
 
   // Lift

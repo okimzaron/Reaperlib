@@ -79,17 +79,8 @@ Drive::Drive(const std::vector<int>& left_ports, const std::vector<int>& right_p
   imu_disagree_.assign(imus_.size(), 0.0);
 }
 
-void Drive::trackers_set(Tracker* vertical, Tracker* vertical_2, Tracker* horizontal) {
-  // The forward maths only needs each vertical wheel's offset; keep the further-left one first.
-  if (!vertical) std::swap(vertical, vertical_2);
-  if (vertical && vertical_2 && vertical_2->offset() < vertical->offset()) std::swap(vertical, vertical_2);
-  if (vertical && !vertical_2 && vertical->offset() > 0) {
-    left_tracker_ = nullptr;
-    right_tracker_ = vertical;
-  } else {
-    left_tracker_ = vertical;
-    right_tracker_ = vertical_2;
-  }
+void Drive::trackers_set(Tracker* vertical, Tracker* horizontal) {
+  vertical_tracker_ = vertical;
   horizontal_tracker_ = horizontal;
 }
 
@@ -233,9 +224,10 @@ void Drive::loop() {
 
 void Drive::step() {
   // 1. Read every device (outside the lock: device calls can block).
-  const bool trackers = left_tracker_ || right_tracker_;
-  double l = trackers ? (left_tracker_ ? left_tracker_->inches() : NAN) : side_inches(left_, left_ratio_);
-  double r = trackers ? (right_tracker_ ? right_tracker_->inches() : NAN) : side_inches(right_, right_ratio_);
+  double l = side_inches(left_, left_ratio_);  // drive motors, each side
+  double r = side_inches(right_, right_ratio_);
+  const double ml = l, mr = r;  // as read (l / r are held over a failed read below)
+  const double fwd = vertical_tracker_ ? vertical_tracker_->inches() : NAN;
   const double side = horizontal_tracker_ ? horizontal_tracker_->inches() : NAN;
   // IMUs (at most two: a fixed array, no allocation per loop). Each is also asked whether it is calibrating: a
   // rebooted IMU can give finite numbers before it is ready.
@@ -252,9 +244,6 @@ void Drive::step() {
   const double dt_s = std::clamp((last_step_ms_ ? now_ms - last_step_ms_ : LOOP_MS) / 1000.0, LOOP_MS / 1000.0, 0.25);
   last_step_ms_ = now_ms;
   const double max_step = drive_settings::IMU_MAX_RATE_DPS * dt_s;
-  // Drive-motor travel, so the heading can fall back to the drive when trackers can't measure both sides.
-  const double ml = trackers ? side_inches(left_, left_ratio_) : l;
-  const double mr = trackers ? side_inches(right_, right_ratio_) : r;
   const double lrpm = left_.empty() ? 0 : left_.front().get_actual_velocity();
   const double rrpm = right_.empty() ? 0 : right_.front().get_actual_velocity();
   double volts = 0;
@@ -302,10 +291,9 @@ void Drive::step() {
         }
     }
 
-    // Each side's sideways position (+ = right of the turning centre). With trackers, only the sides that have one
-    // are used; without any, the drive motors are used and sit half the track width either side.
-    const double xl = left_tracker_ ? left_tracker_->offset() : -track_width_ / 2;
-    const double xr = right_tracker_ ? right_tracker_->offset() : track_width_ / 2;
+    // Each drive side's sideways position (+ = right of the turning centre): half the track width either side.
+    const double xl = -track_width_ / 2;
+    const double xr = track_width_ / 2;
     // Only consecutive real samples form a delta. A held reading is display-only.
     const bool left_ok = usable(l), right_ok = usable(r);
     const bool left_delta = left_ok && valid_left_, right_delta = right_ok && valid_right_;
@@ -325,13 +313,17 @@ void Drive::step() {
     right_in_ = r;
     left_rpm_ = lrpm;
     right_rpm_ = rrpm;
-    // Horizontal wheel this loop (same rule: only two real readings in a row make a delta).
+    // Tracking wheels this loop (same rule: only two real readings in a row make a delta).
+    const bool fwd_ok = usable(fwd), fwd_delta = fwd_ok && valid_fwd_;
+    const double dv = fwd_delta ? fwd - last_fwd_ : 0;
+    valid_fwd_ = fwd_ok;
+    if (fwd_ok) last_fwd_ = fwd_in_ = fwd;
     const bool side_ok = usable(side), side_delta = side_ok && valid_side_;
     const double ds = side_delta ? side - last_side_ : 0;
     valid_side_ = side_ok;
     if (side_ok) last_side_ = side_in_ = side;
 
-    // Motor travel this loop (wheel-heading fallback when trackers can't measure both sides).
+    // Motor travel this loop (for a wheel heading without an IMU).
     double mdl = 0, mdr = 0;
     const bool motors_ok = usable(ml) && usable(mr);
     const bool motor_delta = motors_ok && have_motor_last_;
@@ -348,7 +340,7 @@ void Drive::step() {
       last_mr_ = mr;
     }
 
-    // Heading source, part 2: IMU, else wheels (only when BOTH sides are measured), else frozen (None).
+    // Heading source, part 2: IMU, else the drive wheels (needs TRACK_WIDTH and both sides), else frozen (None).
     const bool had_heading = source_ != HeadingSource::None;
     double heading = last_heading_;
     if (imu_active_ >= 0) {
@@ -357,10 +349,7 @@ void Drive::step() {
       source_ = HeadingSource::Imu;
     } else {
       imu_heading_ = NAN;
-      if (left_tracker_ && right_tracker_ && left_delta && right_delta && xr - xl > 0.1) {
-        heading = last_heading_ + (dl - dr) / (xr - xl) / DEG;
-        source_ = HeadingSource::Wheels;
-      } else if (track_width_ > 0.1 && motor_delta) {
+      if (track_width_ > 0.1 && motor_delta) {
         heading = last_heading_ + (mdl - mdr) / track_width_ / DEG;
         source_ = HeadingSource::Wheels;
       } else {
@@ -439,12 +428,16 @@ void Drive::step() {
     const double dtheta = (heading - last_heading_) * DEG;
 
     // 3. Centre arc -> chord -> field X/Y.
-    const bool use_l = left_delta, use_r = right_delta;
+    // Forward: the vertical wheel, else the drive motors (either side that read well).
     double arc = 0;
-    int n = 0;
-    if (use_l) { arc += dl + xl * dtheta; ++n; }
-    if (use_r) { arc += dr + xr * dtheta; ++n; }
-    arc = n ? arc / n : (motor_delta ? (mdl + mdr) / 2 : 0);
+    if (fwd_delta) {
+      arc = dv + vertical_tracker_->offset() * dtheta;
+    } else {
+      int n = 0;
+      if (left_delta) { arc += dl + xl * dtheta; ++n; }
+      if (right_delta) { arc += dr + xr * dtheta; ++n; }
+      arc = n ? arc / n : 0;
+    }
     // Sideways: what the horizontal wheel rolled, minus what turning alone rolls a wheel that far from the centre.
     const double slide = side_delta ? ds - horizontal_tracker_->offset() * dtheta : 0;
     const bool straight = std::fabs(dtheta) < 1e-9;  // arc -> chord
@@ -488,6 +481,7 @@ double Drive::heading() { Hold lock(lock_); return pose_.theta; }
 double Drive::imu_heading() { Hold lock(lock_); return imu_heading_; }
 double Drive::left_inches() { Hold lock(lock_); return left_in_; }
 double Drive::right_inches() { Hold lock(lock_); return right_in_; }
+double Drive::vertical_inches() { Hold lock(lock_); return vertical_tracker_ ? fwd_in_ : NAN; }
 double Drive::sideways_inches() { Hold lock(lock_); return horizontal_tracker_ ? side_in_ : NAN; }
 double Drive::left_rpm() { Hold lock(lock_); return left_rpm_; }
 double Drive::right_rpm() { Hold lock(lock_); return right_rpm_; }

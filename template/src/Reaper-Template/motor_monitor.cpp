@@ -27,7 +27,7 @@ std::vector<reaper::MotorStatus> inventory() {
     hardware.DISTANCE_RIGHT.port, hardware.DISTANCE_BACK.port,
     hardware.DISTANCE_LEFT.port, hardware.ROLLER_OPTICAL,
     hardware.CLAW_DISTANCE, hardware.CLAW_PISTON_EXPANDER};
-  for (const auto& tracker : {hardware.VERTICAL_TRACKER, hardware.VERTICAL_TRACKER_2, hardware.HORIZONTAL_TRACKER})
+  for (const auto& tracker : {hardware.VERTICAL_TRACKER, hardware.HORIZONTAL_TRACKER})
     if (tracker.used() && tracker.type != reaper::TrackerSetup::Type::ADI)
       sensors.push_back(tracker.smart_port);
   return reaper::configured_motors(std::move(entries), sensors);

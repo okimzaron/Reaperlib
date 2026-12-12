@@ -1,13 +1,15 @@
-# Reaper 2.0 (in development)
+# Reaper
 
-Reaper is a VEX V5 code template built on PROS. Reaper 2.0 is our biggest version change since Reaper 0.7 beta: we moved away from EZ-Template, and the RW-Template and LemLib features we liked are repurposed into Reaper. It has been rewritten from scratch to make things simpler, and only has what we need in it.
+Reaper is a VEX V5 code template built on PROS: PID moves, odometry with vertical and horizontal tracking
+wheels, pure pursuit and boomerang, MCL localization, a lift controller, mechanism sequences, a touch
+dashboard and an auton selector. Simple to read, and only what a competition robot needs.
 
 
 Built for the 2026–27 VEX V5 season, **Override**.
 
 Created by Za'Ron Lee, 4588G Gambit.
 
-> **In development:** every Reaper 2.0 feature is still being tested. Test
+> **In development:** every feature is still being tested. Test
 > each setting on your own robot before you compete with it. Every port ships set to
 > `0` (disabled), so nothing moves until you configure it.
 
@@ -15,7 +17,7 @@ Created by Za'Ron Lee, 4588G Gambit.
 
 | Area | What you get |
 | --- | --- |
-| Drivetrain | Reaper's own: PID drive / turn / swing, odometry with one or two IMUs and optional tracking wheels, `drive_to` with boomerang curves, `path` (pure pursuit), slew, kS feedforward and battery compensation, and exit conditions that catch a robot that's stuck or pushed. |
+| Drivetrain | PID drive / turn / swing and arcs, odometry with one or two IMUs and optional vertical and horizontal tracking wheels, `drive_to` with boomerang curves, `path` and `curve` (pure pursuit), chained moves, slew, kS feedforward and battery compensation, and exit conditions that catch a robot that's stuck or pushed. |
 | Routes | Written in plain verbs: `drive(24_in)`, `turn_to(90_deg)`, `drive_to(24_in, 48_in, 90_deg)`, `path({...})`, `lift_to("High")`, `claw_close()`. Blue mirrors automatically. |
 | Setup | All ports and sensor positions in one file, [`include/robot_hardware.hpp`](include/robot_hardware.hpp). All driver buttons in another, [`include/robot_controls.hpp`](include/robot_controls.hpp). Duplicate buttons fail the build. |
 | Lift | One background controller with travel limits, named presets, optional rotation sensor, gravity compensation, gain scheduling and fault detection. |
@@ -23,14 +25,14 @@ Created by Za'Ron Lee, 4588G Gambit.
 | Auto clamp | A distance sensor in the claw closes it on a pin or cup and holds it until you press open. |
 | Pneumatics | `reaper::Piston` plus `reaper::PistonGroup` for pistons that fire together. A pneumatic claw (`CLAW_PISTON_PORT`) works with the claw buttons, a one-press `CLAW_TOGGLE` and the auto clamp. |
 | Roller | One motor and an optical sensor. Rolls to your alliance colour (red or blue) and never stops on yellow. |
-| Localization | Up to four distance sensors correct the robot's X/Y position against the field walls, using Reaper's own particle filter. Averaged wall resets, a sensor confidence check and a field map of obstacles. |
+| Localization | Up to four distance sensors correct the robot's X/Y position against the field walls, using a particle filter (MCL). Averaged wall resets, a sensor confidence check and a field map of obstacles. |
 | IMUs | IMU 1 gives the heading; an optional IMU 2 takes over if IMU 1 fails. An optional lift IMU watches for lift sway. One IMU is all you need. |
 | Brain screen | An animated scythe splash during calibration, then a touch dashboard with Home, Routes (15 match + 3 skills slots, red/blue alliance), Motors (every configured motor) and Sensors (every configured IMU). Your team's name, logo and colours in one file. |
 | Controller | Live X/Y, heading and lift position on the controller screen, plus tipping and lift-sway warnings. |
 | Auto-tuner | `autotune::drive()`, `heading()`, `turn()` and `swing()` find kP and kD by driving back and forth, with each run graphed on the brain and kP / kD on the controller. Builds on LightLib's search and RW-Template's scoring. |
 | Start-position check | Give a route a start pose and the distance sensors say how to move the robot onto it before the match (brain and controller), then autonomous starts from the measured pose when it's slightly off. |
 | Alliance | The red/blue button sets the roller colour and, on a mirrored field, flips routes. |
-| Slip detection | Drive wheels against tracking wheels and the IMU; slips are printed and make localization trust odometry less. |
+| Slip detection | Drive wheels against the vertical tracking wheel and the IMU; slips are printed and make localization trust odometry less. |
 | Feedforward | Optional kS and battery compensation for autonomous motions, measured on the robot with `feedforward::measure()`. Driver control is never changed. |
 | Testing | **Down + B** runs the selected auton when no field is connected. Press it again to cancel. |
 | Diagnostics | Motor monitor, IMU motion monitor (VMP: still / hit / tip / lift-sway detection) and clear startup messages. |
@@ -102,12 +104,12 @@ Code without the tag is PROS or LVGL, left as it was.
 
 | | |
 | --- | --- |
-| Reaper | 2 (in development) |
+| Reaper | in development |
 | PROS kernel | 4.2.2 |
 
 ## Credits and license
 
 Reaper is released under the Mozilla Public License 2.0 ([LICENSE.md](LICENSE.md)).
-It grew out of EZ-Robotics' EZ-Template (Reaper 1's base), runs on Purdue SIGBots' PROS
+It started from EZ-Robotics' EZ-Template, runs on Purdue SIGBots' PROS
 with LVGL, and uses ideas from RW-Template, OkapiLib, LemLib, LightLib and RCL-Tracking. See [CREDITS.md](CREDITS.md) for exactly
 what came from where, and [`licenses/`](licenses/) for the license texts.
