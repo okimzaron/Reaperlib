@@ -96,7 +96,7 @@ body.light{--ground:#fdfbd4;--ink:#2a1840;--purple:#4f2d70;--panel:#fffeec}
 #tools input{margin-left:auto;width:min(45vw,310px);min-width:0;font-weight:400}
 #tools input::placeholder{color:var(--purple)}
 #results{max-width:816px;margin:auto;color:var(--ink);font:15px system-ui}
-#results a{padding:12px;color:inherit;border-color:var(--edge)}
+#results{max-height:58vh;overflow:auto}#results>div{padding:14px 12px;color:var(--purple)}#results strong{font-size:16px}#results small{color:var(--purple)}#results a{display:grid;gap:4px;padding:12px;color:inherit;border-color:var(--edge)}
 #results a:hover,#results a:focus{background:var(--panel);color:var(--purple)}
 #up{position:fixed;right:18px;bottom:18px;z-index:5;font:600 14px system-ui;box-shadow:0 6px 22px #0005}
 #up[hidden]{display:none}
@@ -988,17 +988,44 @@ const pages=[...document.querySelectorAll('section[id]')],up=document.querySelec
 const current=()=>pages.find(p=>p.getBoundingClientRect().bottom>65)||pages.at(-1);
 function scrollState(){up.hidden=scrollY<350}
 addEventListener('scroll',scrollState,{passive:true});scrollState();
-const index=pages.map(p=>[p,p.textContent.toLowerCase().replace(/\s+/g,' ')]);
+const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const labels=new Map([...document.querySelectorAll('#r1 a[href^="#"]')].map(a=>[a.hash.slice(1),a.firstChild.textContent]));
+const index=pages.map(p=>{
+ const id=p.querySelector('footer span:last-child').textContent.trim(),title=p.querySelector('h1').textContent.trim();
+ const label=labels.get(p.id)||'',code=p.classList.contains('archive'),sheet=['r49','r50'].includes(p.id);
+ const group=sheet?'Appendix B ? Record sheets':code?'Appendix A ? Code':'';
+ const topic=/^A(0[3-9]|10)/.test(id)?'VMP':/^A1[1-9]/.test(id)?'MCL':'';
+ const keywords=[group,topic,p.id==='web-history'?'website site reaperlib documentation github':'',p.id==='code-intro'?'code appendix':''].join(' ');
+ const heading=clean([title,label,keywords].join(' '));
+ const body=clean([...p.querySelectorAll('p,li,td,th,aside,article,h2,pre,small,figcaption,blockquote,label')].map(e=>e.textContent).join(' '));
+ return {p,id,title,label,group,topic,heading,body,all:[heading,body,clean(id),clean(p.id)].join(' ')};
+});
 function search(){
- results.replaceChildren();
- const term=query.value.trim().toLowerCase();
+ results.replaceChildren();results.scrollTop=0;
+ const term=clean(query.value).replace(/\b(?:appendex|apendix|appendices|appendixs|apendex)\b/g,'appendix').replace(/\bvibration motion profile\b/g,'vmp').replace(/\bmonte carlo localization\b/g,'mcl');
  if(!term)return;
- const matches=index.filter(([p,t])=>t.includes(term)||p.id.toLowerCase()===term);
- if(!matches.length)results.textContent='No matching entries.';
- for(const [p] of matches){
- const a=document.createElement('a');a.href='#'+p.id;
- a.textContent=p.querySelector('footer span:last-child').textContent+'  /  '+p.querySelector('h1').textContent;
- results.append(a);
+ const words=term.split(' ');
+ const matches=index.filter(x=>words.every(w=>x.all.includes(w))&&(!/^appendix [ab]\b/.test(term)||clean(x.group).startsWith(term.slice(0,10)))).map(x=>{
+ let score=words.reduce((n,w)=>n+(x.heading.includes(w)?12:1),0);
+ if(x.heading.includes(term))score+=20;
+ if(clean(x.title).startsWith(term))score+=30;
+ if(clean(x.id)===term||clean(x.p.id)===term)score+=120;
+ if(term.startsWith('appendix')&&['code-intro','archive','r49','r50'].includes(x.p.id))score+=45;
+ if(term==='vmp'&&x.id==='R13'||term==='mcl'&&x.id==='R21')score+=60;
+ if(x.p.id==='r1'&&term!=='r01'&&term!=='contents')score-=50;
+ return {...x,score};
+ }).sort((a,b)=>b.score-a.score);
+ const summary=document.createElement('div');summary.textContent=matches.length?matches.length+' matching '+(matches.length===1?'entry':'entries'):'No matching entries. Try a topic or page number.';results.append(summary);
+ for(const x of matches){
+ const a=document.createElement('a');a.href='#'+x.p.id;
+ const heading=document.createElement('strong'),detail=document.createElement('small');
+ heading.textContent=x.id+'  /  '+(x.p.id==='web-history'?'ReaperLib website':x.title);
+ detail.textContent=[x.group,x.topic,x.p.id==='web-history'?x.title:''].filter(Boolean).join(' ? ');
+ if(!words.every(w=>x.heading.includes(w))&&x.body.includes(words[0])){
+ const at=x.body.indexOf(words[0]),start=Math.max(0,at-38);
+ detail.textContent+=(detail.textContent?' ? ':'')+(start?'?':'')+x.body.slice(start,at+72)+'?';
+ }
+ a.append(heading,detail);results.append(a);
  }
 }
 query.oninput=search;
@@ -1008,10 +1035,10 @@ document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))clearS
 if(location.protocol==='https:'||location.protocol==='http:'){
 let saved='',busy=false;
 async function check(){
- if(document.hidden||busy)return;
+ if(document.hidden||busy||query.value)return;
  busy=true;
  try{
- const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});
+ const r=await fetch(location.pathname+location.search,{method:'HEAD',cache:'no-store'});
  if(!r.ok)throw Error();
  const tag=r.headers.get('etag')||r.headers.get('last-modified');
  if(!tag)return;
