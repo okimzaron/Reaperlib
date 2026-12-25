@@ -19,4 +19,4 @@ This repository contains the [Reaper website](https://reaperlib.online/), [docum
 
 ## Repository history
 
-Claude used to push to github only.
+Built by okimzaron, with Armori.
