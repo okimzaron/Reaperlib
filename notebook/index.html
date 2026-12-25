@@ -990,24 +990,33 @@ function scrollState(){up.hidden=scrollY<350}
 addEventListener('scroll',scrollState,{passive:true});scrollState();
 const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const labels=new Map([...document.querySelectorAll('#r1 a[href^="#"]')].map(a=>[a.hash.slice(1),a.firstChild.textContent]));
+const subjects={
+ r12:'controller joystick driver controls',r30:'PID controller',r31:'auto tuning auto tuner feedforward',r36:'lift sensor fallback',r37:'lift timing',r38:'pneumatic piston claw roller',r39:'pneumatic piston claw',r20:'wheel offset',r6:'auton selector',r28:'autonomous routes',R50B:'snap reset',r25:'distance sensor reset',A20:'route commands'
+};
+const routeCommands=new Set([...document.querySelector('#A20').innerText.matchAll(/\b([a-z_]+)\(/g)].map(m=>clean(m[1])));
 const index=pages.map(p=>{
  const id=p.querySelector('footer span:last-child').textContent.trim(),title=p.querySelector('h1').textContent.trim();
  const label=labels.get(p.id)||'',code=p.classList.contains('archive'),sheet=['r49','r50'].includes(p.id);
  const group=sheet?'Appendix B ? Record sheets':code?'Appendix A ? Code':'';
  const topic=/^A(0[3-9]|10)/.test(id)?'VMP':/^A1[1-9]/.test(id)?'MCL':'';
  const keywords=[group,topic,p.id==='web-history'?'website site reaperlib documentation github':'',p.id==='code-intro'?'code appendix':''].join(' ');
- const heading=clean([title,label,keywords].join(' '));
- const body=clean([...p.querySelectorAll('p,li,td,th,aside,article,h2,pre,small,figcaption,blockquote,label')].map(e=>e.textContent).join(' '));
- return {p,id,title,label,group,topic,heading,body,all:[heading,body,clean(id),clean(p.id)].join(' ')};
+ const heading=clean([title,label,keywords,subjects[p.id]||''].join(' '));
+ const raw=p.innerText.replace(/\s+/g,' '),body=clean(raw);
+ return {p,id,title,label,group,topic,heading,body,raw,all:[heading,body,clean(id),clean(p.id)].join(' ')};
 });
 function search(){
  results.replaceChildren();results.scrollTop=0;
- const term=clean(query.value).replace(/\b(?:appendex|apendix|appendices|appendixs|apendex)\b/g,'appendix').replace(/\bvibration motion profile\b/g,'vmp').replace(/\bmonte carlo localization\b/g,'mcl');
+ const term=clean(query.value).replace(/\bpneumatics\b/g,'pneumatic').replace(/\bautotun(ing|er)\b/g,'auto tun$1').replace(/\b(?:appendex|apendix|appendices|appendixs|apendex|appendx|apendixx|appndix|appendiks|apendixs|appendixes)\b/g,'appendix').replace(/\bvibration motion profile\b/g,'vmp').replace(/\bmonte carlo localization\b/g,'mcl');
  if(!term)return;
  const words=term.split(' ');
- const matches=index.filter(x=>words.every(w=>x.all.includes(w))&&(!/^appendix [ab]\b/.test(term)||clean(x.group).startsWith(term.slice(0,10)))).map(x=>{
+ const command=/^[a-z]+_[a-z_]+(?:\(\))?$/i.test(query.value.trim());
+ const includesPhrase=(t,q)=>(' '+t+' ').includes(' '+q+' ');
+ const matches=index.filter(x=>(command?includesPhrase(x.all,term):words.every(w=>w.length<=2?includesPhrase(x.all,w):x.all.includes(w)))&&(!/^appendix [ab]\b/.test(term)||clean(x.group).startsWith(term.slice(0,10)))).map(x=>{
  let score=words.reduce((n,w)=>n+(x.heading.includes(w)?12:1),0);
- if(x.heading.includes(term))score+=20;
+ if(includesPhrase(x.heading,term))score+=20;
+ if(includesPhrase(x.body,term))score+=8;
+ if(x.p.id==='A20'&&routeCommands.has(term))score+=100;
+ if(clean(subjects[x.p.id]||'').startsWith(term+' ')||subjects[x.p.id]===term)score+=28;
  if(clean(x.title).startsWith(term))score+=30;
  if(clean(x.id)===term||clean(x.p.id)===term)score+=120;
  if(term.startsWith('appendix')&&['code-intro','archive','r49','r50'].includes(x.p.id))score+=45;
@@ -1022,8 +1031,8 @@ function search(){
  heading.textContent=x.id+'  /  '+(x.p.id==='web-history'?'ReaperLib website':x.title);
  detail.textContent=[x.group,x.topic,x.p.id==='web-history'?x.title:''].filter(Boolean).join(' ? ');
  if(!words.every(w=>x.heading.includes(w))&&x.body.includes(words[0])){
- const at=x.body.indexOf(words[0]),start=Math.max(0,at-38);
- detail.textContent+=(detail.textContent?' ? ':'')+(start?'?':'')+x.body.slice(start,at+72)+'?';
+ const lower=x.raw.toLowerCase(),at=Math.max(0,lower.indexOf(lower.includes(term)?term:lower.includes(term.replaceAll(' ','_'))?term.replaceAll(' ','_'):words[0])),start=Math.max(0,at-38);
+ detail.textContent+=(detail.textContent?' ? ':'')+(start?'?':'')+x.raw.slice(start,at+72)+(x.raw.length>at+72?'?':'');
  }
  a.append(heading,detail);results.append(a);
  }
